@@ -87,6 +87,15 @@
   <GiftKnight x={knightOrigin.x} y={knightOrigin.y} onFinished={() => knightOrigin = undefined} />
 {/if}
 
+<section class="panel home-features" aria-labelledby="features-heading">
+  <h2 id="features-heading">{t.featuresTitle}</h2>
+  <ul>
+    {#each t.features as feature}
+      <li>{feature}</li>
+    {/each}
+  </ul>
+</section>
+
 {#if data.rounds.length}
   <section class="panel existing" aria-labelledby="rounds-heading">
     <h2 id="rounds-heading">{t.legacyRounds}</h2>
