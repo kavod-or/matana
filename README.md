@@ -1,0 +1,38 @@
+# matana
+
+matana is a small Secret Santa web app with a German interface. Create a round, set a gift budget, add at least three participants, and run the draw. Each participant gets a private link to their assigned recipient and can add their own gift ideas. The admin link grants access to manage the round. Save it somewhere private.
+
+## Docker Compose
+
+Run these commands from the repository directory.
+
+```bash
+mkdir -p data
+docker compose up --build -d
+```
+
+Open [http://localhost:3000](http://localhost:3000). Stop the app with `docker compose down`.
+
+## Docker
+
+To run matana with Docker directly, use the same repository directory.
+
+```bash
+mkdir -p data
+docker build -t matana .
+docker run -d --rm --name matana \
+  --publish 127.0.0.1:3000:3000 \
+  --env ORIGIN=http://localhost:3000 \
+  --mount "type=bind,source=$PWD/data,target=/data" \
+  --read-only --cap-drop=ALL --security-opt=no-new-privileges:true \
+  --cpus=1 --memory=512m --pids-limit=128 --log-driver=local \
+  matana
+```
+
+Open [http://localhost:3000](http://localhost:3000). Stop the app with `docker stop matana`.
+
+## Storage and reverse proxy
+
+Both methods store SQLite at `data/matana.sqlite` on the host. On Linux, ensure the container user (`1000:1000`) can write to `data/`. For a fresh directory, use `sudo install -d -m 0750 -o 1000 -g 1000 data` if needed.
+
+Behind a reverse proxy, set `MATANA_PUBLIC_URL=https://wichteln.example.org` in the `.env` next to `compose.yaml`. With plain Docker, set `ORIGIN` to the public HTTPS address instead. matana uses that address for admin and participant links. A proxy running on the host forwards to `http://127.0.0.1:3000`. A proxy on the same Compose network can forward to `http://app:3000`.

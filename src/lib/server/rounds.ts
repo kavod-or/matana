@@ -1,0 +1,172 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import { db, transaction } from './db';
+import { hashLinkKey, isLinkKey, newLinkKey } from './link-keys';
+
+type Round = {
+  id: string;
+  name: string;
+  budget_min: number;
+  budget_max: number;
+  event_date: string | null;
+  drawn_at: number | null;
+};
+
+type Participant = { id: string; name: string };
+type RestoredRound = Pick<Round, 'id' | 'name' | 'drawn_at'>;
+type LinkRow = { name: string; token: string };
+type Ticket = Pick<Round, 'budget_min' | 'budget_max'> & {
+  recipient_name: string;
+  recipient_gift_ideas: string;
+  own_gift_ideas: string;
+};
+
+export function createRound(
+  id: string, key: string, name: string, min: number, max: number, date: string | null
+) {
+  const result = db().prepare(`
+    INSERT INTO groups (id, admin_key_hash, name, budget_min, budget_max, event_date)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT DO NOTHING
+  `).run(id, hashLinkKey(key), name, min, max, date);
+  return result.changes > 0 || Boolean(adminRound(id, key));
+}
+
+export function listLegacyRounds(session: string) {
+  return db().prepare(`
+    SELECT id, name, drawn_at FROM groups WHERE legacy_admin_session_id = ? ORDER BY rowid DESC
+  `).all(session) as RestoredRound[];
+}
+
+export function legacyRoundName(id: string, session: string) {
+  return db().prepare('SELECT name FROM groups WHERE id = ? AND legacy_admin_session_id = ?')
+    .get(id, session)?.name as string | undefined;
+}
+
+export function claimLegacyRound(id: string, session: string, key: string) {
+  return db().prepare(`
+    UPDATE OR IGNORE groups SET admin_key_hash = ?, legacy_admin_session_id = NULL
+    WHERE id = ? AND legacy_admin_session_id = ?
+  `).run(hashLinkKey(key), id, session).changes > 0;
+}
+
+export function adminRound(id: string, key: string) {
+  if (!isLinkKey(key)) return undefined;
+  return db().prepare(`
+    SELECT id, name, budget_min, budget_max, event_date, drawn_at
+    FROM groups WHERE id = ? AND admin_key_hash = ?
+  `).get(id, hashLinkKey(key)) as Round | undefined;
+}
+
+export function participants(round: string) {
+  return db().prepare(
+    'SELECT id, name FROM participants WHERE group_id = ? ORDER BY rowid'
+  ).all(round) as Participant[];
+}
+
+function isOpen(round: string) {
+  return Boolean(db().prepare(
+    'SELECT 1 FROM groups WHERE id = ? AND drawn_at IS NULL'
+  ).get(round));
+}
+
+export function setBudget(round: string, min: number, max: number) {
+  const result = db().prepare(`
+    UPDATE groups SET budget_min = ?, budget_max = ? WHERE id = ? AND drawn_at IS NULL
+  `).run(min, max, round);
+  return result.changes ? undefined : 'Der Budgetrahmen steht seit der Ziehung fest.';
+}
+
+export function saveParticipant(round: string, name: string, id?: string) {
+  const nameKey = name.normalize('NFKC').toLocaleLowerCase('de');
+  if (!name || name.length > 80) return 'Gib einen Namen mit höchstens 80 Zeichen ein.';
+
+  return transaction(db(), () => {
+    if (!isOpen(round)) return 'Die Namensliste steht seit der Ziehung fest.';
+
+    const duplicate = db().prepare(`
+      SELECT 1 FROM participants WHERE group_id = ? AND name_key = ? AND id <> ?
+    `).get(round, nameKey, id ?? '');
+    if (duplicate) return 'Verwende einen unterscheidbaren Namen, zum Beispiel „Alex M.“.';
+
+    if (id === undefined) {
+      db().prepare(
+        'INSERT INTO participants (id, group_id, name, name_key) VALUES (?, ?, ?, ?)'
+      ).run(randomUUID(), round, name, nameKey);
+    } else {
+      const result = db().prepare(
+        'UPDATE participants SET name = ?, name_key = ? WHERE group_id = ? AND id = ?'
+      ).run(name, nameKey, round, id);
+      if (!result.changes) return 'Dieser Eintrag ist nicht mehr verfügbar.';
+    }
+  });
+}
+
+export function removeParticipant(round: string, id: string) {
+  return transaction(db(), () => {
+    if (!isOpen(round)) return 'Die Namensliste steht seit der Ziehung fest.';
+    db().prepare('DELETE FROM participants WHERE group_id = ? AND id = ?').run(round, id);
+  });
+}
+
+export function drawRound(round: string) {
+  return transaction(db(), () => {
+    if (!isOpen(round)) return;
+
+    const givers = participants(round);
+    if (givers.length < 3) return 'Für die Ziehung brauchst du mindestens drei Namen.';
+
+    const recipients = [...givers];
+    do {
+      for (let index = recipients.length - 1; index > 0; index -= 1) {
+        const swap = randomInt(index + 1);
+        [recipients[index], recipients[swap]] = [recipients[swap], recipients[index]];
+      }
+    } while (recipients.some((recipient, index) => recipient.id === givers[index].id));
+
+    const addAssignment = db().prepare(`
+      INSERT INTO assignments (group_id, giver_id, recipient_id, token) VALUES (?, ?, ?, ?)
+    `);
+    for (const [index, giver] of givers.entries()) {
+      addAssignment.run(round, giver.id, recipients[index].id, newLinkKey());
+    }
+    db().prepare('UPDATE groups SET drawn_at = ? WHERE id = ?').run(Date.now(), round);
+  });
+}
+
+export function ticketLinks(round: string, origin: string) {
+  const rows = db().prepare(`
+    SELECT giver.name, assignments.token
+    FROM assignments JOIN participants AS giver ON giver.id = assignments.giver_id
+    WHERE assignments.group_id = ? ORDER BY giver.rowid
+  `).all(round) as LinkRow[];
+  return rows.map(({ name, token }) => ({
+    name,
+    url: new URL('/ticket?key=' + token, origin).href
+  }));
+}
+
+export function ticketFor(token: string) {
+  if (!isLinkKey(token)) return undefined;
+  return db().prepare(`
+    SELECT recipient.name AS recipient_name, recipient.gift_ideas AS recipient_gift_ideas,
+           giver.gift_ideas AS own_gift_ideas, groups.budget_min, groups.budget_max
+    FROM assignments
+    JOIN participants AS giver ON giver.id = assignments.giver_id
+    JOIN participants AS recipient ON recipient.id = assignments.recipient_id
+    JOIN groups ON groups.id = assignments.group_id
+    WHERE assignments.token = ? AND groups.drawn_at IS NOT NULL
+  `).get(token) as Ticket | undefined;
+}
+
+export function saveGiftIdeas(token: string, giftIdeas: string) {
+  if (!isLinkKey(token)) return false;
+  const result = db().prepare(`
+    UPDATE participants SET gift_ideas = ?
+    WHERE id = (
+      SELECT assignments.giver_id FROM assignments
+      JOIN groups ON groups.id = assignments.group_id
+      WHERE assignments.token = ? AND groups.drawn_at IS NOT NULL
+    )
+  `).run(giftIdeas, token);
+  return result.changes > 0;
+}

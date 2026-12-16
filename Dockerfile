@@ -1,0 +1,20 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npm run build
+
+FROM node:24-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+ENV HOST=0.0.0.0
+ENV PORT=3000
+ENV DATABASE_PATH=/data/matana.sqlite
+
+COPY package.json ./
+COPY --from=build /app/build ./build
+RUN install -d -o node -g node /data
+USER node
+EXPOSE 3000
+CMD ["node", "build"]

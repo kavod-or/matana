@@ -1,0 +1,1 @@
+ALTER TABLE participants ADD COLUMN gift_ideas TEXT NOT NULL DEFAULT '';
