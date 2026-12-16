@@ -11,6 +11,7 @@ LABEL org.opencontainers.image.licenses="AGPL-3.0-only"
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
+ENV BODY_SIZE_LIMIT=64K
 ENV DATABASE_PATH=/data/matana.sqlite
 
 COPY package.json LICENSE ./

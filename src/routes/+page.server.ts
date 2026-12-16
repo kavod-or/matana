@@ -41,7 +41,9 @@ export const actions: Actions = {
     }
 
     const adminKey = issueAdminKey('create', roundId, requestNonce);
-    if (!createRound(roundId, adminKey, name, budget.min, budget.max, date || null)) {
+    const result = createRound(roundId, adminKey, name, budget.min, budget.max, date || null);
+    if (result === 'full') return fail(503, { message: t.roundLimit, values });
+    if (result === 'conflict') {
       return fail(409, {
         message: t.expiredHomeForm,
         values: { ...values, roundId: randomUUID(), requestNonce: newLinkKey() }

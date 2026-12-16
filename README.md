@@ -40,6 +40,12 @@ Both methods store SQLite at `data/matana.sqlite` on the host. On Linux, ensure 
 
 Behind a reverse proxy, set `MATANA_PUBLIC_URL=https://wichteln.example.org` in the `.env` next to `compose.yaml`. With plain Docker, set `ORIGIN` to the public HTTPS address instead. matana uses that address for admin and participant links. A proxy running on the host forwards to `http://127.0.0.1:3000`. A proxy on the same Compose network can forward to `http://app:3000`.
 
+## Request and storage limits
+
+matana accepts up to 1,000 rounds in total, 100 participants per round, and 2,000 characters per gift ideas entry. The Docker image limits HTTP request bodies to 64 KiB. Existing rounds stay available when capacity is reached.
+
+For public deployments, rate-limit `POST /` at the reverse proxy to slow down automated round creation. Apply a request body limit at the proxy as well so oversized requests are rejected before reaching the app.
+
 ## License
 
 Copyright © 2026 Kavod'or.

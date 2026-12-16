@@ -23,12 +23,18 @@ type Ticket = Pick<Round, 'budget_min' | 'budget_max'> & {
 export function createRound(
   id: string, key: string, name: string, min: number, max: number, date: string | null
 ) {
-  const result = db().prepare(`
-    INSERT INTO groups (id, admin_key_hash, name, budget_min, budget_max, event_date)
-    VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT DO NOTHING
-  `).run(id, hashLinkKey(key), name, min, max, date);
-  return result.changes > 0 || Boolean(adminRound(id, key));
+  return transaction(db(), () => {
+    if (adminRound(id, key)) return 'created';
+    const count = db().prepare('SELECT COUNT(*) AS count FROM groups').get()?.count;
+    if (Number(count) >= 1000) return 'full';
+
+    const result = db().prepare(`
+      INSERT INTO groups (id, admin_key_hash, name, budget_min, budget_max, event_date)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT DO NOTHING
+    `).run(id, hashLinkKey(key), name, min, max, date);
+    return result.changes > 0 ? 'created' : 'conflict';
+  });
 }
 
 export function listLegacyRounds(session: string) {
@@ -89,6 +95,10 @@ export function saveParticipant(round: string, name: string, id?: string) {
     if (duplicate) return 'duplicateParticipant' as const;
 
     if (id === undefined) {
+      const count = db().prepare('SELECT COUNT(*) AS count FROM participants WHERE group_id = ?')
+        .get(round)?.count;
+      if (Number(count) >= 100) return 'participantLimit' as const;
+
       db().prepare(
         'INSERT INTO participants (id, group_id, name, name_key) VALUES (?, ?, ?, ?)'
       ).run(randomUUID(), round, name, nameKey);
