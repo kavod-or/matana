@@ -19,6 +19,7 @@ type Ticket = Pick<Round, 'budget_min' | 'budget_max'> & {
   recipient_name: string;
   recipient_gift_ideas: string;
   own_gift_ideas: string;
+  own_name: string;
 };
 
 export function createRound(
@@ -156,7 +157,7 @@ export function ticketLinks(round: string, origin: string) {
   `).all(round) as LinkRow[];
   return rows.map(({ name, token }) => ({
     name,
-    url: new URL('/ticket?key=' + token, origin).href
+    url: new URL('/ticket?' + new URLSearchParams({ name, key: token }), origin).href
   }));
 }
 
@@ -164,7 +165,8 @@ export function ticketFor(token: string) {
   if (!isLinkKey(token)) return undefined;
   return db().prepare(`
     SELECT recipient.name AS recipient_name, recipient.gift_ideas AS recipient_gift_ideas,
-           giver.gift_ideas AS own_gift_ideas, groups.budget_min, groups.budget_max
+           giver.name AS own_name, giver.gift_ideas AS own_gift_ideas,
+           groups.budget_min, groups.budget_max
     FROM assignments
     JOIN participants AS giver ON giver.id = assignments.giver_id
     JOIN participants AS recipient ON recipient.id = assignments.recipient_id

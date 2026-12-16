@@ -15,7 +15,7 @@
 
 <section class="ticket" aria-labelledby="recipient">
   <span class="ticket-mark" aria-hidden="true">✦</span>
-  <p>{t.giftRecipient}</p>
+  <p>{t.giftRecipient(data.ticket.own_name)}</p>
   <h1 id="recipient">{data.ticket.recipient_name}</h1>
   <div class="ticket-budget">
     <span>{t.giftBudget}</span>
