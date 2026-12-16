@@ -13,12 +13,19 @@ export function hashLinkKey(key: string) {
   return createHash('sha256').update(key).digest('hex');
 }
 
-export function issueAdminKey(purpose: 'create' | 'claim', roundId: string, nonce: string) {
+function deriveKey(purpose: 'create' | 'claim' | 'round-form', roundId: string, nonce: string) {
   const { secret } = db().prepare('SELECT secret FROM admin_link_issuer WHERE id = 1')
     .get() as { secret: Uint8Array };
 
-  // The form nonce makes retries repeatable. Only the server can derive the link key.
   return createHmac('sha256', secret).update(JSON.stringify([purpose, roundId, nonce])).digest('base64url');
+}
+
+export function issueAdminKey(purpose: 'create' | 'claim', roundId: string, nonce: string) {
+  return deriveKey(purpose, roundId, nonce);
+}
+
+export function signRoundForm(roundId: string, nonce: string) {
+  return deriveKey('round-form', roundId, nonce);
 }
 
 export function adminPath(id: string, key: string) {

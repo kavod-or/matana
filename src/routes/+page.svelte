@@ -53,6 +53,7 @@
     <form method="POST" use:enhance>
       <input type="hidden" name="roundId" value={form?.values?.roundId ?? data.roundId} />
       <input type="hidden" name="requestNonce" value={form?.values?.requestNonce ?? data.requestNonce} />
+      <input type="hidden" name="signature" value={form?.values?.signature ?? data.signature} />
       <label class="field">
         <span>{t.roundName}</span>
         <input name="name" required maxlength="80" placeholder={t.roundNameExample} value={form?.values?.name ?? ''} />
