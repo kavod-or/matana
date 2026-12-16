@@ -22,6 +22,7 @@ matana is a Secret Santa app built with SvelteKit, TypeScript, Node.js 24+, and 
 
 ## Versioning
 
+- Before every commit, review the changes being committed and apply the appropriate version bump if needed.
 - For a larger change, increment the minor version and reset the patch version to zero, for example `0.1.2` → `0.2.0`.
 - For a small fix, increment the patch version, for example `0.1.2` → `0.1.3`.
 - Documentation-only changes do not require a version bump.
