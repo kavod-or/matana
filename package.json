@@ -1,11 +1,15 @@
 {
   "name": "matana",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
-  "imports": { "#lib/*": "./src/lib/*" },
-  "engines": { "node": ">=24" },
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "svelte-kit sync && vite build",
