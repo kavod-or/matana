@@ -1,7 +1,7 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { tick } from 'svelte';
-  import { budgetLabel, dateLabel } from '#lib/format.ts';
+  import { budgetInputLabel, budgetLabel, dateLabel } from '#lib/format.ts';
   import { messages } from '#lib/i18n.ts';
   import type { PageProps } from './$types';
 
@@ -13,11 +13,6 @@
   let manualLink = $state('');
   let manualInput: HTMLInputElement | undefined = $state();
   let adminLinkInput: HTMLInputElement | undefined = $state();
-
-  function inputAmount(value: number) {
-    const amount = String(value / 100);
-    return data.locale === 'de' ? amount.replace('.', ',') : amount;
-  }
 
   async function copyLink(link: string, fallbackInput?: HTMLInputElement) {
     try {
@@ -152,12 +147,12 @@
             <label class="field">
               <span>{t.fromEuros}</span>
               <input name="budgetMin" inputmode="decimal" required
-                value={(form?.action === 'budget' ? form.values?.budgetMin : undefined) ?? inputAmount(data.round.budget_min)} />
+                value={(form?.action === 'budget' ? form.values?.budgetMin : undefined) ?? budgetInputLabel(data.round.budget_min, data.locale)} />
             </label>
             <label class="field">
               <span>{t.toEuros}</span>
               <input name="budgetMax" inputmode="decimal" required
-                value={(form?.action === 'budget' ? form.values?.budgetMax : undefined) ?? inputAmount(data.round.budget_max)} />
+                value={(form?.action === 'budget' ? form.values?.budgetMax : undefined) ?? budgetInputLabel(data.round.budget_max, data.locale)} />
             </label>
           </div>
           <button class="button secondary wide">{t.saveBudget}</button>

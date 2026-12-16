@@ -1,8 +1,8 @@
-import { defaultLocale, isLocale } from '#lib/i18n.ts';
-import type { Locale } from '#lib/i18n.ts';
+import { defaultLocale, isListedLocale } from '#lib/i18n.ts';
+import type { ListedLocale } from '#lib/i18n.ts';
 
-export function browserLocale(header: string | null): Locale {
-  let preferred = defaultLocale;
+export function browserLocale(header: string | null): ListedLocale {
+  let preferred: ListedLocale = defaultLocale;
   let bestQuality = 0;
 
   for (const entry of (header ?? '').split(',')) {
@@ -10,7 +10,7 @@ export function browserLocale(header: string | null): Locale {
     const language = range.trim().split('-')[0];
     const quality = weight === undefined ? 1 : Number(weight.trim().replace(/^q=/, ''));
 
-    if (isLocale(language) && quality > bestQuality && quality <= 1) {
+    if (isListedLocale(language) && quality > bestQuality && quality <= 1) {
       preferred = language;
       bestQuality = quality;
     }

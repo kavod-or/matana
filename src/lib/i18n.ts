@@ -1,9 +1,14 @@
-export type Locale = 'de' | 'en';
-export const defaultLocale: Locale = 'en';
+export type ListedLocale = 'de' | 'en';
+export type Locale = ListedLocale | 'tr';
+export const defaultLocale: ListedLocale = 'en';
 export const localeCookie = 'matana_locale';
 
-export function isLocale(value: unknown): value is Locale {
+export function isListedLocale(value: unknown): value is ListedLocale {
   return value === 'de' || value === 'en';
+}
+
+export function isLocale(value: unknown): value is Locale {
+  return isListedLocale(value) || value === 'tr';
 }
 
 const en = {
@@ -172,4 +177,87 @@ const de = {
   giftIdeasTooLong: (limit: number) => `Die Geschenkideen dürfen höchstens ${limit} Zeichen lang sein.`
 } satisfies typeof en;
 
-export const messages = { en, de };
+const tr = {
+  home: 'Ana sayfa',
+  language: 'Uygulama dili',
+  homeTitle: 'Hediye çekilişi oluştur',
+  homeDescription: 'Hediye çekilişini düzenle ve kişisel bağlantıları paylaş.',
+  heroFirstLine: 'Hediye çekilişi',
+  heroSecondLine: 'zamanı.',
+  heroDescription: 'Çekilişi oluştur, katılımcıların adlarını ekle ve herkese kendi bağlantısını gönder.',
+  newRound: 'Yeni çekiliş',
+  roundName: 'Çekiliş adı',
+  roundNameExample: 'Arkadaşlarla hediye çekilişi',
+  giftBudget: 'Hediye başına bütçe',
+  fromEuros: 'En az (€)',
+  toEuros: 'En çok (€)',
+  exchangeDate: 'Hediyeleşme tarihi',
+  optional: 'isteğe bağlı',
+  createRound: 'Çekiliş oluştur',
+  legacyRounds: 'Yönetici bağlantısı olmayan çekilişler',
+  drawn: 'Tamamlandı',
+  open: 'Açık',
+  upTo: 'En çok',
+  perGift: 'hediye başına',
+  saveAdminLink: 'Yönetici bağlantını sakla',
+  adminLinkHint: 'Bu bağlantıyı yer imlerine ekle ve kendine sakla. Bağlantıya sahip olan herkes çekilişi yönetebilir.',
+  adminLink: 'Yönetici bağlantısı',
+  copyAdminLink: 'Yönetici bağlantısını kopyala',
+  copied: 'Kopyalandı ✓',
+  adminLinkCopied: 'Yönetici bağlantısı kopyalandı.',
+  adminLinkSelected: 'Yönetici bağlantısı seçildi. Şimdi kopyalayabilirsin.',
+  personalLinks: 'Kişisel çekiliş bağlantıları',
+  shareLinks: 'Her katılımcıya kendi adının yanındaki bağlantıyı gönder.',
+  copyLink: 'Bağlantıyı kopyala',
+  copyLinkFor: (name: string) => `“${name}” için bağlantıyı kopyala`,
+  manuallyCopyLinkFor: (name: string) => `“${name}” için bağlantıyı buradan kopyalayabilirsin`,
+  linkFor: (name: string) => `“${name}” için bağlantı`,
+  linkCopiedFor: (name: string) => `“${name}” için bağlantı kopyalandı.`,
+  participants: 'Katılımcılar',
+  name: 'Ad',
+  nameExample: 'Örn. Deniz',
+  add: 'Ekle',
+  nameOf: (name: string) => `“${name}” adlı katılımcının adı`,
+  saveNameFor: (name: string) => `“${name}” adlı katılımcının adını kaydet`,
+  removeName: (name: string) => `“${name}” adlı kişiyi çıkar`,
+  save: 'Kaydet',
+  remove: 'Çıkar',
+  nameSaved: 'Ad kaydedildi.',
+  draw: 'Kura çek',
+  minimumParticipants: 'Kura çekmek için en az üç katılımcı ekle.',
+  drawLocksRound: 'Kura çekildikten sonra katılımcı listesi ve bütçe değiştirilemez.',
+  saveBudget: 'Bütçeyi kaydet',
+  budgetSaved: 'Bütçe kaydedildi.',
+  ticketTitle: 'Çekiliş sonucun',
+  giftRecipient: 'Hediye vereceğin kişi',
+  giftIdeasFor: (name: string) => `“${name}” için hediye fikirleri`,
+  noGiftIdeas: 'Henüz hediye fikri eklenmemiş.',
+  ownGiftIdeas: 'Hediye fikirlerin',
+  ownGiftIdeasHint: 'Sana hediye verecek kişi bu fikirleri görebilir.',
+  wishPrompt: 'Ne hediye istersin?',
+  saveGiftIdeas: 'Hediye fikirlerini kaydet',
+  giftIdeasSaved: 'Hediye fikirlerin kaydedildi.',
+  claimAdminLink: 'Yönetici bağlantısı oluştur',
+  claimAdminLinkHint: (name: string) => `“${name}” için kişisel bir yönetici bağlantısı oluştur. Ardından bu bağlantıyla çekilişi herhangi bir cihazdan yönetebilirsin.`,
+  unavailablePage: 'Sayfa açılamıyor',
+  pageNotFound: 'Bu sayfa bulunamadı.',
+  pageError: 'Sayfa açılırken bir hata oluştu.',
+  backHome: 'Ana sayfaya dön',
+  needAdminLink: 'Çekilişi yönetmek için yönetici bağlantısının tamamını aç.',
+  needLegacyBrowser: 'Yönetici bağlantısını kullan veya çekilişi ilk oluşturduğun tarayıcıda aç.',
+  invalidTicket: 'Bu çekiliş bağlantısı geçersiz.',
+  invalidBudget: 'Avro cinsinden geçerli bir alt ve üst bütçe sınırı gir.',
+  invalidRoundName: 'En fazla 80 karakterlik bir çekiliş adı gir.',
+  invalidExchangeDate: 'Geçerli bir hediyeleşme tarihi gir.',
+  expiredHomeForm: 'Formun süresi doldu. Ana sayfayı yenileyip tekrar dene.',
+  expiredForm: 'Formun süresi doldu. Sayfayı yenileyip tekrar dene.',
+  budgetLocked: 'Kura çekildikten sonra bütçe değiştirilemez.',
+  invalidParticipantName: 'En fazla 80 karakterlik bir ad gir.',
+  participantsLocked: 'Kura çekildikten sonra katılımcı listesi değiştirilemez.',
+  duplicateParticipant: 'Katılımcıları ayırt etmek için “Deniz K.” gibi bir ad kullan.',
+  participantUnavailable: 'Bu kayıt artık mevcut değil.',
+  missingGiftIdeas: 'Hediye fikirleri alanı eksik.',
+  giftIdeasTooLong: (limit: number) => `Hediye fikirlerin en fazla ${limit} karakter olabilir.`
+} satisfies typeof en;
+
+export const messages = { en, de, tr };
