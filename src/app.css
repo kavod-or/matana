@@ -46,16 +46,22 @@ main { flex: 1; padding-bottom: 4rem; }
   overflow-wrap: anywhere;
 }
 .hero p { max-width: 24ch; margin-top: 1.4rem; line-height: 1.6; color: #e0e7d9; font-size: 1.02rem; }
-.gift-stage { position: absolute; width: 258px; height: 204px; right: 6%; bottom: 1%; }
+.gift-stage { position: absolute; width: 258px; height: 204px; right: 6%; bottom: 1%; z-index: 2; pointer-events: none; }
 .gift { position: absolute; left: 18%; bottom: 5%; width: 65%; height: 66%; transform: rotate(-12deg); }
 .gift-box, .gift-lid { position: absolute; display: block; background: #df9b8e; overflow: hidden; }
 .gift-box { left: 7%; right: 7%; top: 26%; bottom: 0; border-radius: 3px 3px 7px 7px; box-shadow: inset 0 17px #cc8177; }
-.gift-lid { left: 0; right: 0; height: 19%; top: 17%; z-index: 1; border-radius: 6px; background: #edafa1; }
+.gift-interior { position: absolute; inset: 21% 7% auto; height: 15%; border: 2px solid #edafa1; border-radius: 50%; background: #65372f; opacity: 0; }
+.gift-lid-button { position: absolute; inset: -20% 0 auto; z-index: 1; min-height: 44px; height: 56%; border: 0; border-radius: 6px; padding: 0; background: transparent; transform-origin: 12% 90%; transition: transform .42s cubic-bezier(.15, .65, .25, 1.25); pointer-events: auto; cursor: pointer; }
+.gift-lid-button:focus-visible { outline-color: #f5cf98; }
+.gift-lid-button:hover:not([aria-disabled='true']) { transform: translateY(-4px); }
+.gift-lid { left: 0; right: 0; bottom: 0; height: 34%; border-radius: 6px; background: #edafa1; }
 .gift-box::after, .gift-lid::after { content: ''; position: absolute; inset: 0 40%; background: #f5cf98; }
-.bow { position: absolute; inset: -18% 0 auto; height: 39%; }
+.bow { position: absolute; inset: 4% 0 auto; height: 69%; }
 .bow::before, .bow::after { content: ''; position: absolute; width: 34%; height: 80%; border: 7px solid #f5cf98; }
 .bow::before { left: 18%; top: 2%; transform: rotate(20deg); border-radius: 65% 55% 0 50%; }
 .bow::after { right: 18%; top: 2%; transform: rotate(-20deg); border-radius: 55% 65% 50% 0; }
+.gift.opened .gift-interior { opacity: 1; }
+.gift.opened .gift-lid-button { transform: translate(-19%, -47%) rotate(-33deg); cursor: default; }
 .spark { position: absolute; color: #f5cf98; font-size: 2.45rem; line-height: 1; }
 .spark-one { top: 8%; right: 0; }
 .spark-two { top: 14%; left: 0; font-size: 1.6rem; }
@@ -177,5 +183,5 @@ input[type='date'] { appearance: none; }
   .participant-row input { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .button { transition: none; }
+  .button, .gift-lid-button { transition: none; }
 }

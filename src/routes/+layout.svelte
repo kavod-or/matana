@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { defaultLocale, messages } from '#lib/i18n.ts';
+  import ChessEasterEgg from '#lib/ChessEasterEgg.svelte';
   import type { LayoutProps } from './$types';
   import '../app.css';
   let { data, children }: LayoutProps = $props();
@@ -26,3 +27,7 @@
     <span lang="en">Powered by matana v{data.version}</span>
   </a>
 </footer>
+
+{#if data.playChessEasterEgg}
+  <ChessEasterEgg />
+{/if}

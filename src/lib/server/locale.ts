@@ -1,6 +1,8 @@
 import { defaultLocale, isListedLocale } from '#lib/i18n.ts';
 import type { ListedLocale } from '#lib/i18n.ts';
 
+export const chessEasterEggCookie = 'matana_chess_easter_egg';
+
 export function browserLocale(header: string | null): ListedLocale {
   let preferred: ListedLocale = defaultLocale;
   let bestQuality = 0;

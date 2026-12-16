@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { isListedLocale, localeCookie } from '#lib/i18n.ts';
+import { chessEasterEggCookie } from '#lib/server/locale.ts';
 import type { RequestHandler } from './$types';
 
 const switchCookie = 'matana_language_switches';
@@ -35,6 +36,7 @@ export const POST: RequestHandler = async ({ request, cookies, locals, setHeader
       ...cookieOptions,
       maxAge: 365 * 24 * 60 * 60
     });
+    if (unlocked) cookies.set(chessEasterEggCookie, '1', { ...cookieOptions, maxAge: 30 });
   }
 
   const returnTo = form.get('returnTo');

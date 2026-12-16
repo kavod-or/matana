@@ -1,10 +1,24 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { messages } from '#lib/i18n.ts';
+  import GiftKnight from '#lib/GiftKnight.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
   let t = $derived(messages[data.locale]);
+  let giftBox: HTMLSpanElement;
+  let giftOpened = $state(false);
+  let knightOrigin = $state<{ x: number; y: number }>();
+
+  function openGift() {
+    if (giftOpened) return;
+    giftOpened = true;
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const box = giftBox.getBoundingClientRect();
+      knightOrigin = { x: box.left + box.width / 2, y: box.top + box.height * .15 };
+    }
+  }
 </script>
 
 <svelte:head>
@@ -18,14 +32,18 @@
       <h1 id="welcome">{t.heroFirstLine}<br />{t.heroSecondLine}</h1>
       <p>{t.heroDescription}</p>
     </div>
-    <div class="gift-stage" aria-hidden="true">
-      <span class="spark spark-one">✦</span>
-      <span class="spark spark-two">✧</span>
-      <span class="spark spark-three">✦</span>
-      <div class="gift">
-        <span class="bow"></span>
-        <span class="gift-lid"></span>
-        <span class="gift-box"></span>
+    <div class="gift-stage">
+      <span class="spark spark-one" aria-hidden="true">✦</span>
+      <span class="spark spark-two" aria-hidden="true">✧</span>
+      <span class="spark spark-three" aria-hidden="true">✦</span>
+      <div class="gift" class:opened={giftOpened}>
+        <span class="gift-box" aria-hidden="true" bind:this={giftBox}></span>
+        <span class="gift-interior" aria-hidden="true"></span>
+        <button type="button" class="gift-lid-button" aria-label={giftOpened ? t.giftOpened : t.openGift}
+          aria-disabled={giftOpened} onclick={openGift}>
+          <span class="bow"></span>
+          <span class="gift-lid"></span>
+        </button>
       </div>
     </div>
   </section>
@@ -64,6 +82,10 @@
     </form>
   </section>
 </div>
+
+{#if knightOrigin}
+  <GiftKnight x={knightOrigin.x} y={knightOrigin.y} onFinished={() => knightOrigin = undefined} />
+{/if}
 
 {#if data.rounds.length}
   <section class="panel existing" aria-labelledby="rounds-heading">
