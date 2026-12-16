@@ -1,3 +1,4 @@
+import { messages } from '#lib/i18n.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { field, readBudget } from '#lib/server/forms.ts';
 import {
@@ -12,7 +13,7 @@ function authorizedRound(id: string, url: URL) {
   const round = adminRound(id, key);
   if (!round) error(404, {
     message: 'Round unavailable',
-    detail: 'Öffne zur Verwaltung den vollständigen Admin-Link.'
+    detail: 'needAdminLink'
   });
   return { round, key };
 }
@@ -32,43 +33,43 @@ export const load: PageServerLoad = ({ params, cookies, url }) => {
 };
 
 export const actions: Actions = {
-  budget: async ({ params, url, request }) => {
+  budget: async ({ params, url, request, locals }) => {
     const { round } = authorizedRound(params.id, url);
     const budget = readBudget(await request.formData());
-    const message = 'message' in budget
-      ? budget.message
+    const message = budget.error
+      ? budget.error
       : setBudget(round.id, budget.min, budget.max);
 
-    if (message) return fail(400, { action: 'budget', message, values: budget.values });
+    if (message) return fail(400, { action: 'budget', message: messages[locals.locale][message], values: budget.values });
     return { action: 'budget', saved: true };
   },
-  add: async ({ params, url, request }) => {
+  add: async ({ params, url, request, locals }) => {
     const { round } = authorizedRound(params.id, url);
     const name = field(await request.formData(), 'name');
     const message = saveParticipant(round.id, name);
-    if (message) return fail(400, { action: 'add', message, name });
+    if (message) return fail(400, { action: 'add', message: messages[locals.locale][message], name });
     return { action: 'add', saved: true };
   },
-  rename: async ({ params, url, request }) => {
+  rename: async ({ params, url, request, locals }) => {
     const { round } = authorizedRound(params.id, url);
     const form = await request.formData();
     const id = field(form, 'id');
     const name = field(form, 'name');
     const message = saveParticipant(round.id, name, id);
-    if (message) return fail(400, { action: 'rename', message, id, name });
+    if (message) return fail(400, { action: 'rename', message: messages[locals.locale][message], id, name });
     return { action: 'rename', saved: true, id };
   },
-  remove: async ({ params, url, request }) => {
+  remove: async ({ params, url, request, locals }) => {
     const { round } = authorizedRound(params.id, url);
     const id = field(await request.formData(), 'id');
     const message = removeParticipant(round.id, id);
-    if (message) return fail(400, { action: 'remove', message, id });
+    if (message) return fail(400, { action: 'remove', message: messages[locals.locale][message], id });
     return { action: 'remove', saved: true };
   },
-  draw: ({ params, url }) => {
+  draw: ({ params, url, locals }) => {
     const { round, key } = authorizedRound(params.id, url);
     const message = drawRound(round.id);
-    if (message) return fail(400, { action: 'draw', message });
+    if (message) return fail(400, { action: 'draw', message: messages[locals.locale][message] });
     redirect(303, adminPath(round.id, key));
   }
 };

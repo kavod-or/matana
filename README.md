@@ -1,6 +1,6 @@
 # matana
 
-matana is a small Secret Santa web app with a German interface. Create a round, set a gift budget, add at least three participants, and run the draw. Each participant gets a private link to their assigned recipient and can add their own gift ideas. The admin link grants access to manage the round. Save it somewhere private.
+matana is a small Secret Santa web app in German and English. It picks a supported language from your browser preferences and remembers your choice if you switch languages. Create a round, set a gift budget, add at least three participants, and run the draw. Each participant gets a private link to their assigned recipient and can add their own gift ideas. The admin link grants access to manage the round. Save it somewhere private.
 
 ## Docker Compose
 
@@ -36,3 +36,11 @@ Open [http://localhost:3000](http://localhost:3000). Stop the app with `docker s
 Both methods store SQLite at `data/matana.sqlite` on the host. On Linux, ensure the container user (`1000:1000`) can write to `data/`. For a fresh directory, use `sudo install -d -m 0750 -o 1000 -g 1000 data` if needed.
 
 Behind a reverse proxy, set `MATANA_PUBLIC_URL=https://wichteln.example.org` in the `.env` next to `compose.yaml`. With plain Docker, set `ORIGIN` to the public HTTPS address instead. matana uses that address for admin and participant links. A proxy running on the host forwards to `http://127.0.0.1:3000`. A proxy on the same Compose network can forward to `http://app:3000`.
+
+## License
+
+Copyright © 2026 Kavod'or.
+
+matana is licensed under the [GNU Affero General Public License, version 3](LICENSE) (`AGPL-3.0-only`). If you run a modified version for others over a network, offer those users access to the corresponding source of that version as described in section 13 of the license.
+
+The footer links to [the matana repository](https://github.com/kavod-or/matana) by default. Set `MATANA_SOURCE_URL` in your Compose `.env` or pass it to the Docker container to link to the corresponding source for your deployment. Make sure users of the app can download the source at that address.

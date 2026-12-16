@@ -1,3 +1,4 @@
+import { messages } from '#lib/i18n.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { field } from '#lib/server/forms.ts';
 import { legacySessionId } from '#lib/server/legacy-session.ts';
@@ -8,7 +9,7 @@ import type { Actions, PageServerLoad } from './$types';
 function claimUnavailable(): never {
   error(404, {
     message: 'Legacy round claim unavailable',
-    detail: 'Für diese Runde brauchst du den Admin-Link oder den ursprünglichen Browser.'
+    detail: 'needLegacyBrowser'
   });
 }
 
@@ -20,10 +21,10 @@ export const load: PageServerLoad = ({ params, cookies }) => {
 };
 
 export const actions: Actions = {
-  default: async ({ params, cookies, request }) => {
+  default: async ({ params, cookies, request, locals }) => {
     const requestNonce = field(await request.formData(), 'requestNonce');
     if (!isLinkKey(requestNonce)) {
-      return fail(400, { message: 'Das Formular ist abgelaufen. Bitte lade die Seite neu.' });
+      return fail(400, { message: messages[locals.locale].expiredForm });
     }
 
     const key = issueAdminKey('claim', params.id, requestNonce);

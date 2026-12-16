@@ -73,20 +73,20 @@ export function setBudget(round: string, min: number, max: number) {
   const result = db().prepare(`
     UPDATE groups SET budget_min = ?, budget_max = ? WHERE id = ? AND drawn_at IS NULL
   `).run(min, max, round);
-  return result.changes ? undefined : 'Der Budgetrahmen steht seit der Ziehung fest.';
+  return result.changes ? undefined : 'budgetLocked' as const;
 }
 
 export function saveParticipant(round: string, name: string, id?: string) {
   const nameKey = name.normalize('NFKC').toLocaleLowerCase('de');
-  if (!name || name.length > 80) return 'Gib einen Namen mit höchstens 80 Zeichen ein.';
+  if (!name || name.length > 80) return 'invalidParticipantName' as const;
 
   return transaction(db(), () => {
-    if (!isOpen(round)) return 'Die Namensliste steht seit der Ziehung fest.';
+    if (!isOpen(round)) return 'participantsLocked' as const;
 
     const duplicate = db().prepare(`
       SELECT 1 FROM participants WHERE group_id = ? AND name_key = ? AND id <> ?
     `).get(round, nameKey, id ?? '');
-    if (duplicate) return 'Verwende einen unterscheidbaren Namen, zum Beispiel „Alex M.“.';
+    if (duplicate) return 'duplicateParticipant' as const;
 
     if (id === undefined) {
       db().prepare(
@@ -96,14 +96,14 @@ export function saveParticipant(round: string, name: string, id?: string) {
       const result = db().prepare(
         'UPDATE participants SET name = ?, name_key = ? WHERE group_id = ? AND id = ?'
       ).run(name, nameKey, round, id);
-      if (!result.changes) return 'Dieser Eintrag ist nicht mehr verfügbar.';
+      if (!result.changes) return 'participantUnavailable' as const;
     }
   });
 }
 
 export function removeParticipant(round: string, id: string) {
   return transaction(db(), () => {
-    if (!isOpen(round)) return 'Die Namensliste steht seit der Ziehung fest.';
+    if (!isOpen(round)) return 'participantsLocked' as const;
     db().prepare('DELETE FROM participants WHERE group_id = ? AND id = ?').run(round, id);
   });
 }
@@ -113,7 +113,7 @@ export function drawRound(round: string) {
     if (!isOpen(round)) return;
 
     const givers = participants(round);
-    if (givers.length < 3) return 'Für die Ziehung brauchst du mindestens drei Namen.';
+    if (givers.length < 3) return 'minimumParticipants' as const;
 
     const recipients = [...givers];
     do {

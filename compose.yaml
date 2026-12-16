@@ -15,6 +15,7 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       ORIGIN: ${MATANA_PUBLIC_URL:-${ORIGIN:-http://localhost:3000}}
+      MATANA_SOURCE_URL: ${MATANA_SOURCE_URL:-}
     volumes:
       - ./data:/data
     healthcheck:

@@ -17,7 +17,7 @@ export function readBudget(form: FormData) {
   const max = cents(budgetMax);
 
   if (min === null || max === null || max <= 0 || min > max) {
-    return { values, message: 'Gib eine gültige Unter- und Obergrenze in Euro ein.' } as const;
+    return { values, error: 'invalidBudget' } as const;
   }
   return { values, min, max } as const;
 }

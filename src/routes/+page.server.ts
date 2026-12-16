@@ -1,3 +1,4 @@
+import { messages } from '#lib/i18n.ts';
 import { randomUUID } from 'node:crypto';
 import { fail, redirect } from '@sveltejs/kit';
 import { field, readBudget, validDate } from '#lib/server/forms.ts';
@@ -19,7 +20,8 @@ export const load: PageServerLoad = ({ cookies, setHeaders }) => {
 };
 
 export const actions: Actions = {
-  default: async ({ request }) => {
+  default: async ({ request, locals }) => {
+    const t = messages[locals.locale];
     const form = await request.formData();
     const submittedId = field(form, 'roundId');
     const roundId = roundIdPattern.test(submittedId) ? submittedId : randomUUID();
@@ -31,17 +33,17 @@ export const actions: Actions = {
     const values = { name, date, roundId, requestNonce, ...budget.values };
 
     if (!name || name.length > 80) {
-      return fail(400, { message: 'Gib einen Rundennamen mit höchstens 80 Zeichen ein.', values });
+      return fail(400, { message: t.invalidRoundName, values });
     }
-    if ('message' in budget) return fail(400, { message: budget.message, values });
+    if (budget.error) return fail(400, { message: t[budget.error], values });
     if (date && !validDate(date)) {
-      return fail(400, { message: 'Gib einen gültigen Bescherungstermin ein.', values });
+      return fail(400, { message: t.invalidExchangeDate, values });
     }
 
     const adminKey = issueAdminKey('create', roundId, requestNonce);
     if (!createRound(roundId, adminKey, name, budget.min, budget.max, date || null)) {
       return fail(409, {
-        message: 'Das Formular ist abgelaufen. Bitte lade die Startseite neu.',
+        message: t.expiredHomeForm,
         values: { ...values, roundId: randomUUID(), requestNonce: newLinkKey() }
       });
     }

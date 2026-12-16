@@ -1,3 +1,4 @@
+import { messages } from '#lib/i18n.ts';
 import { error, fail } from '@sveltejs/kit';
 import { saveGiftIdeas, ticketFor } from '#lib/server/rounds.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -7,7 +8,7 @@ const giftIdeasLimit = 2000;
 function invalidTicket(): never {
   error(404, {
     message: 'Invalid ticket link',
-    detail: 'Dieser Loslink ist ungültig.'
+    detail: 'invalidTicket'
   });
 }
 
@@ -18,16 +19,17 @@ export const load: PageServerLoad = ({ url }) => {
 };
 
 export const actions: Actions = {
-  default: async ({ request, url }) => {
+  default: async ({ request, url, locals }) => {
+    const t = messages[locals.locale];
     const form = await request.formData();
     const value = form.get('giftIdeas');
     if (typeof value !== 'string') {
-      return fail(400, { message: 'Das Feld für Geschenkideen fehlt.' });
+      return fail(400, { message: t.missingGiftIdeas });
     }
 
     const giftIdeas = value.replace(/\r\n?/g, '\n').trim();
     if (giftIdeas.length > giftIdeasLimit) {
-      return fail(400, { message: `Die Geschenkideen dürfen höchstens ${giftIdeasLimit} Zeichen lang sein.` });
+      return fail(400, { message: t.giftIdeasTooLong(giftIdeasLimit) });
     }
 
     if (!saveGiftIdeas(url.searchParams.get('key') ?? '', giftIdeas)) invalidTicket();
