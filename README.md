@@ -42,7 +42,23 @@ Behind a reverse proxy, set `MATANA_PUBLIC_URL=https://wichteln.example.org` in 
 
 ## Request and storage limits
 
-matana accepts up to 1,000 rounds in total, 100 participants per round, and 2,000 characters per gift ideas entry. The Docker image limits HTTP request bodies to 64 KiB. Existing rounds stay available when capacity is reached.
+Set these variables in the `.env` file next to `compose.yaml` to override the Compose defaults.
+
+| Variable | Default | Scope |
+| --- | --- | --- |
+| `MATANA_ROUND_LIMIT` | `1000` | Total stored rounds |
+| `MATANA_PARTICIPANT_LIMIT` | `100` | Participants per round |
+| `BODY_SIZE_LIMIT` | `64K` | HTTP request body size |
+
+Set either count limit to `0` to remove that cap. To remove both caps while keeping the request body limit, use this configuration.
+
+```dotenv
+MATANA_ROUND_LIMIT=0
+MATANA_PARTICIPANT_LIMIT=0
+BODY_SIZE_LIMIT=64K
+```
+
+Existing rounds stay available when capacity is reached. Gift ideas are limited to 2,000 characters per entry. A smaller request body limit at the reverse proxy still applies.
 
 For public deployments, rate-limit `POST /` at the reverse proxy to slow down automated round creation. Apply a request body limit at the proxy as well so oversized requests are rejected before reaching the app.
 

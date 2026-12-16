@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import { MATANA_PARTICIPANT_LIMIT, MATANA_ROUND_LIMIT } from '$app/env/private';
 import { db, transaction } from './db';
 import { hashLinkKey, isLinkKey, newLinkKey } from './link-keys';
 
@@ -25,8 +26,10 @@ export function createRound(
 ) {
   return transaction(db(), () => {
     if (adminRound(id, key)) return 'created';
-    const count = db().prepare('SELECT COUNT(*) AS count FROM groups').get()?.count;
-    if (Number(count) >= 1000) return 'full';
+    if (MATANA_ROUND_LIMIT > 0) {
+      const count = db().prepare('SELECT COUNT(*) AS count FROM groups').get()?.count;
+      if (Number(count) >= MATANA_ROUND_LIMIT) return 'full';
+    }
 
     const result = db().prepare(`
       INSERT INTO groups (id, admin_key_hash, name, budget_min, budget_max, event_date)
@@ -95,9 +98,11 @@ export function saveParticipant(round: string, name: string, id?: string) {
     if (duplicate) return 'duplicateParticipant' as const;
 
     if (id === undefined) {
-      const count = db().prepare('SELECT COUNT(*) AS count FROM participants WHERE group_id = ?')
-        .get(round)?.count;
-      if (Number(count) >= 100) return 'participantLimit' as const;
+      if (MATANA_PARTICIPANT_LIMIT > 0) {
+        const count = db().prepare('SELECT COUNT(*) AS count FROM participants WHERE group_id = ?')
+          .get(round)?.count;
+        if (Number(count) >= MATANA_PARTICIPANT_LIMIT) return 'participantLimit' as const;
+      }
 
       db().prepare(
         'INSERT INTO participants (id, group_id, name, name_key) VALUES (?, ?, ?, ?)'

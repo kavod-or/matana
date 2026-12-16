@@ -12,8 +12,8 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 const en = {
-  roundLimit: 'All 1,000 round slots are currently in use.',
-  participantLimit: 'A round can have up to 100 participants.',
+  roundLimit: 'The maximum number of rounds has been reached.',
+  participantLimit: 'The maximum number of participants for this round has been reached.',
   home: 'Home',
   language: 'Display language',
   homeTitle: 'Create a Secret Santa round',
@@ -101,8 +101,8 @@ const en = {
 };
 
 const de = {
-  roundLimit: 'Die Obergrenze von 1.000 Runden ist erreicht.',
-  participantLimit: 'Pro Runde sind höchstens 100 Teilnehmende möglich.',
+  roundLimit: 'Die maximale Anzahl an Runden ist erreicht.',
+  participantLimit: 'Die maximale Zahl an Teilnehmenden für diese Runde ist erreicht.',
   home: 'Startseite',
   language: 'Anzeigesprache',
   homeTitle: 'Wichtelrunde erstellen',
@@ -190,8 +190,8 @@ const de = {
 } satisfies typeof en;
 
 const tr = {
-  roundLimit: '1.000 çekiliş sınırına ulaşıldı.',
-  participantLimit: 'Bir çekilişte en fazla 100 katılımcı olabilir.',
+  roundLimit: 'En fazla çekiliş sayısına ulaşıldı.',
+  participantLimit: 'Bu çekilişte katılımcı sınırına ulaşıldı.',
   home: 'Ana sayfa',
   language: 'Uygulama dili',
   homeTitle: 'Hediye çekilişi oluştur',
