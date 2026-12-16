@@ -2,6 +2,7 @@
 /.svelte-kit/
 /build/
 /data/
+/compose.yaml
 /IMPLEMENTIERUNGSPLAN.md
 .env
 .env.*

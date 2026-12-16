@@ -6,7 +6,7 @@
 
   let { data, form }: PageProps = $props();
   let t = $derived(messages[data.locale]);
-  let giftBox: HTMLSpanElement;
+  let giftOpening: HTMLSpanElement;
   let giftOpened = $state(false);
   let knightOrigin = $state<{ x: number; y: number }>();
 
@@ -15,8 +15,8 @@
     giftOpened = true;
 
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const box = giftBox.getBoundingClientRect();
-      knightOrigin = { x: box.left + box.width / 2, y: box.top + box.height * .15 };
+      const opening = giftOpening.getBoundingClientRect();
+      knightOrigin = { x: opening.left + opening.width / 2, y: opening.top + opening.height / 2 };
     }
   }
 </script>
@@ -37,8 +37,8 @@
       <span class="spark spark-two" aria-hidden="true">✧</span>
       <span class="spark spark-three" aria-hidden="true">✦</span>
       <div class="gift" class:opened={giftOpened}>
-        <span class="gift-box" aria-hidden="true" bind:this={giftBox}></span>
-        <span class="gift-interior" aria-hidden="true"></span>
+        <span class="gift-box" aria-hidden="true"></span>
+        <span class="gift-interior" aria-hidden="true" bind:this={giftOpening}></span>
         <button type="button" class="gift-lid-button" aria-label={giftOpened ? t.giftOpened : t.openGift}
           aria-disabled={giftOpened} onclick={openGift}>
           <span class="bow"></span>

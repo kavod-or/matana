@@ -61,7 +61,7 @@ main { flex: 1; padding-bottom: 4rem; }
 .bow::before { left: 18%; top: 2%; transform: rotate(20deg); border-radius: 65% 55% 0 50%; }
 .bow::after { right: 18%; top: 2%; transform: rotate(-20deg); border-radius: 55% 65% 50% 0; }
 .gift.opened .gift-interior { opacity: 1; }
-.gift.opened .gift-lid-button { transform: translate(-19%, -47%) rotate(-33deg); cursor: default; }
+.gift.opened .gift-lid-button { transform: translate(-58%, -35%) rotate(-33deg); cursor: default; }
 .spark { position: absolute; color: #f5cf98; font-size: 2.45rem; line-height: 1; }
 .spark-one { top: 8%; right: 0; }
 .spark-two { top: 14%; left: 0; font-size: 1.6rem; }

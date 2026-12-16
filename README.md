@@ -4,14 +4,17 @@ matana is a small Secret Santa web app in German and English. It picks a support
 
 ## Docker Compose
 
-Run these commands from the repository directory.
+On a fresh checkout, copy the example to a local Compose file, then start the app from the repository directory.
 
 ```bash
+cp compose.example.yaml compose.yaml
 mkdir -p data
 docker compose up --build -d
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Stop the app with `docker compose down`.
+
+Edit `compose.yaml` for your deployment. Git ignores this local file.
 
 ## Docker
 
