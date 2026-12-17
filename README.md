@@ -62,6 +62,20 @@ Existing rounds stay available when capacity is reached. Gift ideas are limited 
 
 For public deployments, rate-limit `POST /` at the reverse proxy to slow down automated round creation. Apply a request body limit at the proxy as well so oversized requests are rejected before reaching the app.
 
+## Server administration
+
+Run these commands from the Compose directory as a server administrator. Use the round ID from the list for the following commands.
+
+```bash
+docker compose exec -T app node scripts/admin.mjs sessions list
+docker compose exec -T app node scripts/admin.mjs sessions show ROUND_ID
+docker compose exec -T app node scripts/admin.mjs sessions delete ROUND_ID --yes
+```
+
+The commands print JSON. The list includes each round's ID, name, budget in cents, exchange date, draw timestamp in Unix milliseconds (or `null` before the draw), and participant count. The details include participant names and exclusions. Deleting a round permanently removes its participants, gift ideas, exclusions and assignments, and invalidates its links.
+
+For a local installation, run the same `node scripts/admin.mjs` commands from the repository directory. Set `DATABASE_PATH` if the database is stored somewhere other than `data/matana.sqlite`. Start matana once to initialize or upgrade the database before using the CLI.
+
 ## Tests
 
 With Node.js 24 or later, run `npm ci` and `npm test`. The test command builds the app and runs integration tests against the built SvelteKit routes with temporary SQLite databases. The tests cover round creation, admin and ticket links, draws and exclusions, gift ideas, storage limits, language switching, and upgrades from legacy data. They require no browser or running server.

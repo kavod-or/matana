@@ -15,6 +15,7 @@ ENV BODY_SIZE_LIMIT=64K
 ENV DATABASE_PATH=/data/matana.sqlite
 
 COPY package.json LICENSE ./
+COPY scripts/admin.mjs ./scripts/
 COPY --from=build /app/build ./build
 RUN install -d -o node -g node /data
 USER node

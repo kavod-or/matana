@@ -56,7 +56,7 @@ export async function testApp(t, { env, seed } = {}) {
     return location;
   }
 
-  return { request, roundForm, createRound };
+  return { request, roundForm, createRound, databasePath: path };
 }
 
 export function inputValue(html, name) {
