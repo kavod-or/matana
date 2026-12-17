@@ -62,6 +62,10 @@ Existing rounds stay available when capacity is reached. Gift ideas are limited 
 
 For public deployments, rate-limit `POST /` at the reverse proxy to slow down automated round creation. Apply a request body limit at the proxy as well so oversized requests are rejected before reaching the app.
 
+## Tests
+
+With Node.js 24 or later, run `npm ci` and `npm test`. The test command builds the app and runs integration tests against the built SvelteKit routes with temporary SQLite databases. The tests cover round creation, admin and ticket links, draws and exclusions, gift ideas, storage limits, language switching, and upgrades from legacy data. They require no browser or running server.
+
 ## License
 
 Copyright © 2026 Kavod'or.
