@@ -1,14 +1,28 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { onMount } from 'svelte';
+  import { dateLabel } from '#lib/format.ts';
   import { messages } from '#lib/i18n.ts';
   import GiftKnight from '#lib/GiftKnight.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
   let t = $derived(messages[data.locale]);
+  let browserLanguages = $state<readonly string[]>([]);
+  let dateInput: HTMLInputElement;
+  let selectedDate = $state('');
   let giftOpening: HTMLSpanElement;
   let giftOpened = $state(false);
   let knightOrigin = $state<{ x: number; y: number }>();
+
+  function updateDatePreview() {
+    selectedDate = dateInput.validity.valid && dateInput.valueAsDate ? dateInput.value : '';
+  }
+
+  onMount(() => {
+    browserLanguages = navigator.languages;
+    updateDatePreview();
+  });
 
   function openGift() {
     if (giftOpened) return;
@@ -75,7 +89,14 @@
 
       <label class="field">
         <span>{t.exchangeDate} <span class="optional">({t.optional})</span></span>
-        <input name="date" type="date" value={form?.values?.date ?? ''} />
+        <input name="date" type="date" min="0001-01-01" max="9999-12-31"
+          lang={browserLanguages[0] ?? data.locale} value={form?.values?.date ?? ''}
+          bind:this={dateInput} oninput={updateDatePreview} />
+        {#if selectedDate}
+          <time class="optional" datetime={selectedDate} lang={browserLanguages[0] ?? data.locale}>
+            {dateLabel(selectedDate, data.locale, browserLanguages)}
+          </time>
+        {/if}
       </label>
 
       {#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}

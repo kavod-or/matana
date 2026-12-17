@@ -21,8 +21,10 @@ export function budgetLabel(min: number, max: number, locale: Locale) {
   return amountLabel(min, locale) + ' – ' + maximum;
 }
 
-export function dateLabel(date: string, locale: Locale) {
-  return new Intl.DateTimeFormat(formatLocale[locale], { dateStyle: 'long', timeZone: 'UTC' }).format(
+export function dateLabel(date: string, locale: Locale, browserLanguages: readonly string[] = []) {
+  const preferredLocales = [...browserLanguages, formatLocale[locale]];
+  // A stored exchange date is a calendar day. UTC preserves its fields in every browser time zone.
+  return new Intl.DateTimeFormat(preferredLocales, { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(date + 'T00:00:00Z')
   );
 }

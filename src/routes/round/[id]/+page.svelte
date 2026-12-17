@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
-  import { tick } from 'svelte';
+  import { enhance, type SubmitFunction } from '$app/forms';
+  import { onMount, tick } from 'svelte';
   import { budgetInputLabel, budgetLabel, dateLabel } from '#lib/format.ts';
   import { messages } from '#lib/i18n.ts';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
   let t = $derived(messages[data.locale]);
+  let browserLanguages = $state<readonly string[]>([]);
   let actionQuery = $derived(new URL(data.adminUrl).search);
   let participantNames = $derived(new Map(data.participants.map(({ id, name }) => [id, name])));
   let copied = $state('');
@@ -14,6 +15,17 @@
   let manualLink = $state('');
   let manualInput: HTMLInputElement | undefined = $state();
   let adminLinkInput: HTMLInputElement | undefined = $state();
+  let participantNameInput: HTMLInputElement | undefined = $state();
+
+  const addParticipant: SubmitFunction = () => async ({ update }) => {
+    await update();
+    await tick();
+    participantNameInput?.focus();
+  };
+
+  onMount(() => {
+    browserLanguages = navigator.languages;
+  });
 
   async function copyLink(link: string, fallbackInput?: HTMLInputElement) {
     try {
@@ -42,7 +54,9 @@
     <h1>{data.round.name}</h1>
     <div class="round-details">
       <span>{budgetLabel(data.round.budget_min, data.round.budget_max, data.locale)} {t.perGift}</span>
-      {#if data.round.event_date}<span>{dateLabel(data.round.event_date, data.locale)}</span>{/if}
+      {#if data.round.event_date}
+        <time datetime={data.round.event_date}>{dateLabel(data.round.event_date, data.locale, browserLanguages)}</time>
+      {/if}
     </div>
   </section>
 
@@ -96,10 +110,10 @@
     <div class="manage-grid">
       <section class="panel manage-panel" aria-labelledby="names-heading">
         <h2 id="names-heading">{t.participants} <span class="count">{data.participants.length}</span></h2>
-        <form class="add-form" method="POST" action={actionQuery + '&/add'} use:enhance>
+        <form class="add-form" method="POST" action={actionQuery + '&/add'} use:enhance={addParticipant}>
           <label class="field">
             <span>{t.name}</span>
-            <input name="name" required maxlength="80" placeholder={t.nameExample} value={form?.action === 'add' && 'name' in form ? form.name : ''} />
+            <input name="name" required maxlength="80" bind:this={participantNameInput} placeholder={t.nameExample} value={form?.action === 'add' && 'name' in form ? form.name : ''} />
           </label>
           <button class="button secondary">{t.add}</button>
         </form>
@@ -109,7 +123,8 @@
           <ul class="clean-list participant-list">
             {#each data.participants as participant (participant.id)}
               <li>
-                <form class="participant-row" method="POST" action={actionQuery + '&/rename'} use:enhance>
+                <form class="participant-row" method="POST" action={actionQuery + '&/rename'}
+                  use:enhance={() => ({ update }) => update({ reset: false })}>
                   <input type="hidden" name="id" value={participant.id} />
                   <input name="name" aria-label={t.nameOf(participant.name)} required maxlength="80"
                     value={form?.action === 'rename' && 'name' in form && form.id === participant.id ? form.name : participant.name} />

@@ -119,7 +119,7 @@ input[type='date'] { appearance: none; }
 .round-header { padding: clamp(24px, 5vw, 48px); margin-bottom: 18px; border-radius: 24px; background: var(--green); color: #fffaf0; }
 .round-header h1 { font-size: clamp(2.4rem, 6vw, 4.7rem); }
 .round-details { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.35rem; }
-.round-details span { border: 1px solid #819988; border-radius: 50px; padding: .35rem .7rem; font-size: .88rem; }
+.round-details > * { border: 1px solid #819988; border-radius: 50px; padding: .35rem .7rem; font-size: .88rem; }
 .admin-link-panel { background: #faedd8; border-color: #dec49d; padding: clamp(20px, 4vw, 32px); margin-bottom: 18px; }
 .admin-link-panel p { margin-top: .55rem; line-height: 1.5; }
 .admin-link-controls { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
