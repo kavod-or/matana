@@ -9,6 +9,7 @@ type Round = {
   budget_min: number;
   budget_max: number;
   event_date: string | null;
+  invitation_template: string | null;
   drawn_at: number | null;
 };
 
@@ -63,7 +64,7 @@ export function claimLegacyRound(id: string, session: string, key: string) {
 export function adminRound(id: string, key: string) {
   if (!isLinkKey(key)) return undefined;
   return db().prepare(`
-    SELECT id, name, budget_min, budget_max, event_date, drawn_at
+    SELECT id, name, budget_min, budget_max, event_date, drawn_at, invitation_template
     FROM groups WHERE id = ? AND admin_key_hash = ?
   `).get(id, hashLinkKey(key)) as Round | undefined;
 }
@@ -78,6 +79,11 @@ function isOpen(round: string) {
   return Boolean(db().prepare(
     'SELECT 1 FROM groups WHERE id = ? AND drawn_at IS NULL'
   ).get(round));
+}
+
+export function saveInvitationTemplate(round: string, template: string | null) {
+  return db().prepare('UPDATE groups SET invitation_template = ? WHERE id = ?')
+    .run(template, round).changes > 0;
 }
 
 export function setBudget(round: string, min: number, max: number) {

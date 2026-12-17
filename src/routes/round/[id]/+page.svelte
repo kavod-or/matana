@@ -1,7 +1,7 @@
 <script lang="ts">
   import { enhance, type SubmitFunction } from '$app/forms';
   import { onMount, tick } from 'svelte';
-  import { budgetInputLabel, budgetLabel, dateLabel } from '#lib/format.ts';
+  import { budgetInputLabel, budgetLabel, dateLabel, formatInvitation } from '#lib/format.ts';
   import { messages } from '#lib/i18n.ts';
   import type { PageProps } from './$types';
 
@@ -10,10 +10,21 @@
   let browserLanguages = $state<readonly string[]>([]);
   let actionQuery = $derived(new URL(data.adminUrl).search);
   let participantNames = $derived(new Map(data.participants.map(({ id, name }) => [id, name])));
+  let budget = $derived(budgetLabel(data.round.budget_min, data.round.budget_max, data.locale));
+  let exchangeDate = $derived(data.round.event_date
+    ? dateLabel(data.round.event_date, data.locale, browserLanguages)
+    : null);
+  let invitationTemplate = $derived(data.round.invitation_template ?? t.defaultInvitationTemplate);
+  let participantLinks = $derived(data.links.map((link) => ({
+    ...link, invitation: formatInvitation(invitationTemplate, {
+      name: link.name, date: exchangeDate ?? t.invitationDatePending, budget, link: link.url
+    })
+  })));
   let copied = $state('');
   let copiedParticipant = $derived(data.links.find((link) => link.url === copied));
-  let manualLink = $state('');
-  let manualInput: HTMLInputElement | undefined = $state();
+  let copiedInvitation = $derived(participantLinks.find((link) => link.invitation === copied));
+  let manualCopy = $state('');
+  let manualInput: HTMLInputElement | HTMLTextAreaElement | undefined = $state();
   let adminLinkInput: HTMLInputElement | undefined = $state();
   let participantNameInput: HTMLInputElement | undefined = $state();
 
@@ -27,14 +38,14 @@
     browserLanguages = navigator.languages;
   });
 
-  async function copyLink(link: string, fallbackInput?: HTMLInputElement) {
+  async function copyText(text: string, fallbackInput?: HTMLInputElement) {
     try {
-      await navigator.clipboard.writeText(link);
-      manualLink = '';
-      copied = link;
+      await navigator.clipboard.writeText(text);
+      manualCopy = '';
+      copied = text;
     } catch {
       copied = '';
-      manualLink = link;
+      manualCopy = text;
       await tick();
       const input = fallbackInput ?? manualInput;
       input?.focus();
@@ -53,9 +64,9 @@
   <section class="round-header">
     <h1>{data.round.name}</h1>
     <div class="round-details">
-      <span>{budgetLabel(data.round.budget_min, data.round.budget_max, data.locale)} {t.perGift}</span>
+      <span>{budget} {t.perGift}</span>
       {#if data.round.event_date}
-        <time datetime={data.round.event_date}>{dateLabel(data.round.event_date, data.locale, browserLanguages)}</time>
+        <time datetime={data.round.event_date}>{exchangeDate}</time>
       {/if}
     </div>
   </section>
@@ -66,13 +77,13 @@
     <div class="admin-link-controls">
       <input type="url" value={data.adminUrl} readonly aria-label={t.adminLink}
         aria-describedby="admin-link-hint" bind:this={adminLinkInput} />
-      <button type="button" class="button primary" onclick={() => copyLink(data.adminUrl, adminLinkInput)}>
+      <button type="button" class="button primary" onclick={() => copyText(data.adminUrl, adminLinkInput)}>
         {copied === data.adminUrl ? t.copied : t.copyAdminLink}
       </button>
     </div>
     <p class="sr-only" role="status">
       {#if copied === data.adminUrl}{t.adminLinkCopied}
-      {:else if manualLink === data.adminUrl}{t.adminLinkSelected}{/if}
+      {:else if manualCopy === data.adminUrl}{t.adminLinkSelected}{/if}
     </p>
   </section>
 
@@ -80,30 +91,63 @@
     <section class="panel manage-panel" aria-labelledby="links-heading">
       <h2 id="links-heading">{t.personalLinks}</h2>
       <p>{t.shareLinks}</p>
+      <details class="invitation-settings" open={form?.action === 'invitation'}>
+        <summary>{t.editInvitation}</summary>
+        <form method="POST" action={actionQuery + '&/invitation'}>
+          <label class="field">
+            <span>{t.invitationTemplateLabel}</span>
+            <textarea name="template" rows="8" maxlength="2000" aria-describedby="invitation-placeholders"
+              value={form?.action === 'invitation' && 'template' in form ? form.template : invitationTemplate}></textarea>
+          </label>
+          <p id="invitation-placeholders">{t.invitationPlaceholders}</p>
+          <div class="row-actions">
+            <button type="submit" class="button secondary">{t.saveInvitation}</button>
+            <button type="submit" name="intent" value="reset" class="button quiet">{t.resetInvitation}</button>
+          </div>
+          {#if form?.action === 'invitation'}
+            {#if 'message' in form}<p class="form-error" role="alert">{form.message}</p>
+            {:else}<p class="form-status" role="status">{t.invitationSaved}</p>{/if}
+          {/if}
+        </form>
+      </details>
       <ul class="clean-list link-list">
-        {#each data.links as link (link.url)}
+        {#each participantLinks as link (link.url)}
           <li>
             <div class="link-row">
               <strong>{link.name}</strong>
-              <button
-                type="button"
-                class="button secondary"
-                aria-label={t.copyLinkFor(link.name)}
-                onclick={() => copyLink(link.url)}
-              >{copied === link.url ? t.copied : t.copyLink}</button>
+              <div class="row-actions link-actions">
+                <button type="button" class="button secondary" aria-label={t.copyInvitationFor(link.name)}
+                  onclick={() => copyText(link.invitation)}>
+                  {copied === link.invitation ? t.copied : t.copyInvitation}
+                </button>
+                <button type="button" class="button quiet" aria-label={t.copyLinkFor(link.name)}
+                  onclick={() => copyText(link.url)}>
+                  {copied === link.url ? t.copied : t.copyLink}
+                </button>
+              </div>
             </div>
-            {#if manualLink === link.url}
+            {#if manualCopy === link.url}
               <label class="field manual-link">
                 <span>{t.manuallyCopyLinkFor(link.name)}</span>
                 <input value={link.url} readonly bind:this={manualInput} />
               </label>
             {/if}
-            <noscript><label class="field manual-link"><span>{t.linkFor(link.name)}</span><input value={link.url} readonly /></label></noscript>
+            {#if manualCopy === link.invitation}
+              <label class="field manual-link">
+                <span>{t.invitationFor(link.name)}</span>
+                <textarea rows="8" value={link.invitation} readonly bind:this={manualInput}></textarea>
+              </label>
+            {/if}
+            <noscript>
+              <label class="field manual-link"><span>{t.linkFor(link.name)}</span><input value={link.url} readonly /></label>
+              <label class="field manual-link"><span>{t.invitationFor(link.name)}</span><textarea rows="8" value={link.invitation} readonly></textarea></label>
+            </noscript>
           </li>
         {/each}
       </ul>
       <span class="sr-only" aria-live="polite">
-        {#if copiedParticipant}{t.linkCopiedFor(copiedParticipant.name)}{/if}
+        {#if copiedInvitation}{t.invitationCopiedFor(copiedInvitation.name)}
+        {:else if copiedParticipant}{t.linkCopiedFor(copiedParticipant.name)}{/if}
       </span>
     </section>
   {:else}

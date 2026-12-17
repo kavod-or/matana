@@ -3,7 +3,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { field, readBudget } from '#lib/server/forms.ts';
 import {
   adminRound, changeExcludedPair, drawRound, excludedPairs, legacyRoundName, participants,
-  removeParticipant, saveParticipant, setBudget, ticketLinks
+  removeParticipant, saveInvitationTemplate, saveParticipant, setBudget, ticketLinks
 } from '#lib/server/rounds.ts';
 import { legacySessionId } from '#lib/server/legacy-session.ts';
 import { adminPath } from '#lib/server/link-keys.ts';
@@ -45,6 +45,24 @@ function exclusionAction(add: boolean): Actions[string] {
 }
 
 export const actions: Actions = {
+  invitation: async ({ params, url, request, locals }) => {
+    const { round } = authorizedRound(params.id, url);
+    const form = await request.formData();
+    const t = messages[locals.locale];
+    const reset = field(form, 'intent') === 'reset';
+    const template = field(form, 'template').replace(/\r\n?/g, '\n');
+
+    if (!reset && template.length > 2000) {
+      return fail(400, { action: 'invitation', message: t.invitationTooLong });
+    }
+    if (!reset && !template.includes('{link}')) {
+      return fail(400, { action: 'invitation', message: t.invitationLinkRequired, template });
+    }
+    if (!saveInvitationTemplate(round.id, reset ? null : template)) {
+      error(404, { message: 'Round unavailable', detail: 'needAdminLink' });
+    }
+    return { action: 'invitation', saved: true };
+  },
   budget: async ({ params, url, request, locals }) => {
     const { round } = authorizedRound(params.id, url);
     const budget = readBudget(await request.formData());

@@ -122,9 +122,31 @@ test('matana features with a fresh database', async (t) => {
     await action('exclude', { first: alex, second: newBo });
 
     await action('draw', {}, 303);
-    const links = ticketLinks(await page());
+    const drawnPage = await page();
+    const links = ticketLinks(drawnPage);
+    const invitations = [...drawnPage.matchAll(/<textarea[^>]* readonly[^>]*>(.*?)<\/textarea>/gs)];
+    assert.equal(invitations.length, links.length);
+    for (const [index, [, invitation]] of invitations.entries()) {
+      const link = links[index];
+      assert.ok(invitation.startsWith('Hi ' + link.searchParams.get('name') + '!'));
+      assert.ok(invitation.includes('Gift exchange: 24 December 2028'));
+      assert.ok(invitation.includes('Budget per gift: €15.50 – €25'));
+      assert.ok(invitation.replaceAll('&amp;', '&').endsWith(link.href));
+    }
     assert.equal(links.length, 4);
     assert.equal(new Set(links.map((url) => url.searchParams.get('key'))).size, 4);
+    await request(admin.split('?')[0] + '?/invitation', { data: { template: '{link}' }, status: 404 });
+    assert.ok((await action('invitation', { template: 'Hi {name}' }, 400)).html.includes(en.invitationLinkRequired));
+    assert.ok((await action('invitation', { template: '{link}' + 'x'.repeat(2000) }, 400)).html.includes(en.invitationTooLong));
+    await action('invitation', { template: 'Hello {name} | {date} | {budget} | {link}' });
+    const updatedPage = await page();
+    for (const link of links) {
+      const expected = 'Hello ' + link.searchParams.get('name') + ' | 24 December 2028 | €15.50 – €25 | ' + link.href;
+      assert.ok(updatedPage.replaceAll('&amp;', '&').includes(expected));
+    }
+    await action('invitation', { intent: 'reset' });
+    assert.ok((await page()).includes('Hi Alex!'));
+
     await action('draw', {}, 303);
     assert.deepEqual(ticketLinks(await page()), links);
     await action('budget', { budgetMin: '1', budgetMax: '2' }, 400);
@@ -166,13 +188,15 @@ test('matana features with a fresh database', async (t) => {
     await request('/ticket?name=Alex', { data: { giftIdeas: ideas }, status: 404 });
   });
 
-  await t.test('draws without exclusions', async () => {
-    const admin = await createRound();
+  await t.test('draws without exclusions and includes an open date in invitations', async () => {
+    const admin = await createRound(await roundForm({ date: '' }));
     for (const name of ['Ira', 'Jo', 'Lou']) {
       await request(admin + '&/add', { data: { name } });
     }
     await request(admin + '&/draw', { data: {}, status: 303 });
-    const links = ticketLinks((await request(admin)).html);
+    const { html } = await request(admin);
+    assert.ok(html.includes('Gift exchange: To be announced'));
+    const links = ticketLinks(html);
     assert.deepEqual(links.map((url) => url.searchParams.get('name')), ['Ira', 'Jo', 'Lou']);
   });
 

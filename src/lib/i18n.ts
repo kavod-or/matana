@@ -49,6 +49,28 @@ const en = {
   personalLinks: 'Private Secret Santa links',
   shareLinks: 'Send each person the link beside their name.',
   copyLink: 'Copy link',
+  copyInvitation: 'Copy invitation',
+  copyInvitationFor: (name: string) => `Copy invitation for ${name}`,
+  invitationFor: (name: string) => `Invitation for ${name}`,
+  invitationCopiedFor: (name: string) => `Invitation for ${name} copied.`,
+  defaultInvitationTemplate: `Hi {name}!
+
+You’re invited to Secret Santa.
+
+Gift exchange: {date}
+Budget per gift: {budget}
+
+Your private Secret Santa link:
+{link}`,
+  invitationDatePending: 'To be announced',
+  editInvitation: 'Customize invitation',
+  invitationTemplateLabel: 'Invitation template',
+  invitationPlaceholders: 'Placeholders: {name} for the participant, {date} for the exchange date, {budget} for the gift budget, and {link} for the private link.',
+  saveInvitation: 'Save template',
+  resetInvitation: 'Use default template',
+  invitationSaved: 'Template updated.',
+  invitationLinkRequired: 'Include {link} so each participant gets their private link.',
+  invitationTooLong: 'The template can contain up to 2,000 characters.',
   copyLinkFor: (name: string) => `Copy link for ${name}`,
   manuallyCopyLinkFor: (name: string) => `Copy the link for ${name} manually`,
   linkFor: (name: string) => `Link for ${name}`,
@@ -149,6 +171,28 @@ const de = {
   personalLinks: 'Persönliche Loslinks',
   shareLinks: 'Schick jeder Person den Link neben ihrem Namen.',
   copyLink: 'Link kopieren',
+  copyInvitation: 'Einladung kopieren',
+  copyInvitationFor: (name: string) => `Einladung für ${name} kopieren`,
+  invitationFor: (name: string) => `Einladung für ${name}`,
+  invitationCopiedFor: (name: string) => `Einladung für ${name} kopiert.`,
+  defaultInvitationTemplate: `Hallo {name}!
+
+Du bist beim Wichteln dabei.
+
+Wichteltermin: {date}
+Budget pro Geschenk: {budget}
+
+Dein persönlicher Loslink:
+{link}`,
+  invitationDatePending: 'Noch offen',
+  editInvitation: 'Einladung anpassen',
+  invitationTemplateLabel: 'Einladungsvorlage',
+  invitationPlaceholders: 'Platzhalter: {name} für den Namen, {date} für den Wichteltermin, {budget} für das Geschenkbudget und {link} für den persönlichen Loslink.',
+  saveInvitation: 'Vorlage speichern',
+  resetInvitation: 'Standardvorlage verwenden',
+  invitationSaved: 'Vorlage aktualisiert.',
+  invitationLinkRequired: 'Füge {link} ein, damit jede Person ihren persönlichen Loslink erhält.',
+  invitationTooLong: 'Die Vorlage darf höchstens 2.000 Zeichen enthalten.',
   copyLinkFor: (name: string) => `Link für ${name} kopieren`,
   manuallyCopyLinkFor: (name: string) => `Link für ${name} zum manuellen Kopieren`,
   linkFor: (name: string) => `Link für ${name}`,
@@ -249,6 +293,28 @@ const tr = {
   personalLinks: 'Kişisel çekiliş bağlantıları',
   shareLinks: 'Her katılımcıya kendi adının yanındaki bağlantıyı gönder.',
   copyLink: 'Bağlantıyı kopyala',
+  copyInvitation: 'Daveti kopyala',
+  copyInvitationFor: (name: string) => `${name} için daveti kopyala`,
+  invitationFor: (name: string) => `${name} için davet`,
+  invitationCopiedFor: (name: string) => `${name} için davet kopyalandı.`,
+  defaultInvitationTemplate: `Merhaba {name}!
+
+Hediye çekilişine davetlisin.
+
+Hediyeleşme tarihi: {date}
+Hediye başına bütçe: {budget}
+
+Kişisel kura bağlantın:
+{link}`,
+  invitationDatePending: 'Henüz belli değil',
+  editInvitation: 'Daveti özelleştir',
+  invitationTemplateLabel: 'Davet şablonu',
+  invitationPlaceholders: '{name} katılımcının adı, {date} hediyeleşme tarihi, {budget} hediye bütçesi, {link} kişisel kura bağlantısıdır.',
+  saveInvitation: 'Şablonu kaydet',
+  resetInvitation: 'Varsayılan şablonu kullan',
+  invitationSaved: 'Şablon güncellendi.',
+  invitationLinkRequired: 'Her katılımcının kendi bağlantısını alması için şablona {link} ekle.',
+  invitationTooLong: 'Şablon en fazla 2.000 karakter içerebilir.',
   copyLinkFor: (name: string) => `“${name}” için bağlantıyı kopyala`,
   manuallyCopyLinkFor: (name: string) => `“${name}” için bağlantıyı buradan kopyalayabilirsin`,
   linkFor: (name: string) => `“${name}” için bağlantı`,

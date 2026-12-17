@@ -28,3 +28,8 @@ export function dateLabel(date: string, locale: Locale, browserLanguages: readon
     new Date(date + 'T00:00:00Z')
   );
 }
+
+export function formatInvitation(template: string, values: { name: string; date: string; budget: string; link: string }) {
+  return template.replace(/\{(name|date|budget|link)\}/g,
+    (_, key: keyof typeof values) => values[key]);
+}

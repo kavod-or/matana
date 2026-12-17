@@ -137,8 +137,13 @@ input[type='date'] { appearance: none; }
 .participant-row input { flex: 1; }
 .row-actions { display: flex; flex-wrap: wrap; gap: .2rem; }
 .link-row { justify-content: space-between; }
+.link-actions { justify-content: flex-end; }
 .link-row strong { overflow-wrap: anywhere; }
 .link-row button { flex-shrink: 0; }
+.invitation-settings { margin: 1rem 0; }
+.invitation-settings summary { cursor: pointer; font-weight: 650; }
+.invitation-settings form { margin-top: .75rem; }
+.invitation-settings form > p { margin: 0; }
 .manual-link { margin-top: .5rem; }
 .exclusions-area, .draw-area { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
 .exclusions-area > p:not(.form-error, .form-status) { color: var(--muted); font-size: .86rem; margin-bottom: .85rem; }
