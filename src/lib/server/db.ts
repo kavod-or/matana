@@ -7,9 +7,10 @@ import initial from './migrations/001_initial.sql?raw';
 import giftIdeas from './migrations/002_gift_ideas.sql?raw';
 import adminLinks from './migrations/003_admin_links.sql?raw';
 import adminLinkIssuer from './migrations/004_admin_link_issuer.sql?raw';
+import excludedPairs from './migrations/005_excluded_pairs.sql?raw';
 
 let database: DatabaseSync | undefined;
-const migrations = [initial, giftIdeas, adminLinks, adminLinkIssuer];
+const migrations = [initial, giftIdeas, adminLinks, adminLinkIssuer, excludedPairs];
 
 export function transaction<T>(db: DatabaseSync, run: () => T): T {
   db.exec('BEGIN IMMEDIATE');

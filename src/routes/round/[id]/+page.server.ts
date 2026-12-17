@@ -2,7 +2,8 @@ import { messages } from '#lib/i18n.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { field, readBudget } from '#lib/server/forms.ts';
 import {
-  adminRound, drawRound, legacyRoundName, participants, removeParticipant, saveParticipant, setBudget, ticketLinks
+  adminRound, changeExcludedPair, drawRound, excludedPairs, legacyRoundName, participants,
+  removeParticipant, saveParticipant, setBudget, ticketLinks
 } from '#lib/server/rounds.ts';
 import { legacySessionId } from '#lib/server/legacy-session.ts';
 import { adminPath } from '#lib/server/link-keys.ts';
@@ -28,9 +29,20 @@ export const load: PageServerLoad = ({ params, cookies, url }) => {
     round,
     adminUrl: new URL(adminPath(round.id, key), url.origin).href,
     participants: round.drawn_at ? [] : participants(round.id),
+    exclusions: round.drawn_at ? [] : excludedPairs(round.id),
     links: round.drawn_at ? ticketLinks(round.id, url.origin) : []
   };
 };
+
+function exclusionAction(add: boolean): Actions[string] {
+  return async ({ params, url, request, locals }) => {
+    const { round } = authorizedRound(params.id, url);
+    const form = await request.formData();
+    const message = changeExcludedPair(round.id, field(form, 'first'), field(form, 'second'), add);
+    if (message) return fail(400, { action: 'exclusion', message: messages[locals.locale][message] });
+    return { action: 'exclusion', saved: true };
+  };
+}
 
 export const actions: Actions = {
   budget: async ({ params, url, request, locals }) => {
@@ -66,6 +78,8 @@ export const actions: Actions = {
     if (message) return fail(400, { action: 'remove', message: messages[locals.locale][message], id });
     return { action: 'remove', saved: true };
   },
+  exclude: exclusionAction(true),
+  include: exclusionAction(false),
   draw: ({ params, url, locals }) => {
     const { round, key } = authorizedRound(params.id, url);
     const message = drawRound(round.id);

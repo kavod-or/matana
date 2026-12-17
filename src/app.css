@@ -17,8 +17,8 @@
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 h1, h2, p { margin: 0; }
 a { color: inherit; }
-button, input, textarea { font: inherit; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+button, input, textarea, select { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: 3px solid #977042;
   outline-offset: 3px;
 }
@@ -79,7 +79,7 @@ legend { padding: 0; margin-bottom: .45rem; }
 .field { display: grid; gap: .42rem; min-width: 0; }
 .field > span, legend { font-weight: 650; font-size: .9rem; }
 .optional { font-weight: 400; color: var(--muted); }
-input:not([type='hidden']), textarea {
+input:not([type='hidden']), textarea, select {
   width: 100%; min-width: 0; min-height: 48px; color: var(--ink); background: #fffefa;
   padding: .65rem .8rem; border: 1px solid #c9cabe; border-radius: 9px;
 }
@@ -140,7 +140,8 @@ input[type='date'] { appearance: none; }
 .link-row strong { overflow-wrap: anywhere; }
 .link-row button { flex-shrink: 0; }
 .manual-link { margin-top: .5rem; }
-.draw-area { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.exclusions-area, .draw-area { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.exclusions-area > p:not(.form-error, .form-status) { color: var(--muted); font-size: .86rem; margin-bottom: .85rem; }
 .draw-area p { color: var(--muted); font-size: .86rem; line-height: 1.4; }
 .draw-area .form-error { color: #8a3026; }
 

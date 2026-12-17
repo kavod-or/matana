@@ -8,6 +8,7 @@
   let { data, form }: PageProps = $props();
   let t = $derived(messages[data.locale]);
   let actionQuery = $derived(new URL(data.adminUrl).search);
+  let participantNames = $derived(new Map(data.participants.map(({ id, name }) => [id, name])));
   let copied = $state('');
   let copiedParticipant = $derived(data.links.find((link) => link.url === copied));
   let manualLink = $state('');
@@ -125,6 +126,51 @@
               </li>
             {/each}
           </ul>
+        {/if}
+
+        {#if data.participants.length >= 2}
+          <section class="exclusions-area" aria-labelledby="exclusions-heading">
+            <h3 id="exclusions-heading">{t.exclusions}</h3>
+            <p>{t.exclusionsHint}</p>
+            <form method="POST" action={actionQuery + '&/exclude'} use:enhance>
+              <div class="paired-fields">
+                {#each [['first', t.firstPerson], ['second', t.secondPerson]] as [field, label] (field)}
+                  <label class="field">
+                    <span>{label}</span>
+                    <select name={field} required>
+                      <option value="">{t.choosePerson}</option>
+                      {#each data.participants as participant (participant.id)}
+                        <option value={participant.id}>{participant.name}</option>
+                      {/each}
+                    </select>
+                  </label>
+                {/each}
+              </div>
+              <button class="button secondary wide">{t.addExclusion}</button>
+            </form>
+            {#if data.exclusions.length}
+              <ul class="clean-list link-list">
+                {#each data.exclusions as pair (pair.first_id + ':' + pair.second_id)}
+                  {@const firstName = participantNames.get(pair.first_id)}
+                  {@const secondName = participantNames.get(pair.second_id)}
+                  {#if firstName && secondName}
+                    <li>
+                      <form class="link-row" method="POST" action={actionQuery + '&/include'} use:enhance>
+                        <input type="hidden" name="first" value={pair.first_id} />
+                        <input type="hidden" name="second" value={pair.second_id} />
+                        <strong>{firstName} <span aria-hidden="true">↔</span> {secondName}</strong>
+                        <button class="button quiet remove" aria-label={t.removeExclusion(firstName, secondName)}>{t.remove}</button>
+                      </form>
+                    </li>
+                  {/if}
+                {/each}
+              </ul>
+            {/if}
+            {#if form?.action === 'exclusion'}
+              {#if 'message' in form}<p class="form-error" role="alert">{form.message}</p>
+              {:else}<p class="form-status" role="status">{t.exclusionsUpdated}</p>{/if}
+            {/if}
+          </section>
         {/if}
 
         <div class="draw-area">

@@ -13,6 +13,7 @@ type Round = {
 };
 
 type Participant = { id: string; name: string };
+type ExcludedPair = { first_id: string; second_id: string };
 type RestoredRound = Pick<Round, 'id' | 'name' | 'drawn_at'>;
 type LinkRow = { name: string; token: string };
 type Ticket = Pick<Round, 'budget_min' | 'budget_max'> & {
@@ -124,6 +125,100 @@ export function removeParticipant(round: string, id: string) {
   });
 }
 
+export function excludedPairs(round: string) {
+  return db().prepare(`
+    SELECT first_id, second_id FROM excluded_pairs WHERE group_id = ? ORDER BY first_id, second_id
+  `).all(round) as ExcludedPair[];
+}
+
+export function changeExcludedPair(round: string, first: string, second: string, add: boolean) {
+  const [firstId, secondId] = [first, second].sort();
+  return transaction(db(), () => {
+    if (!isOpen(round)) return 'exclusionsLocked' as const;
+    const count = db().prepare(
+      'SELECT COUNT(*) AS count FROM participants WHERE group_id = ? AND id IN (?, ?)'
+    ).get(round, firstId, secondId)?.count;
+    if (count !== 2) return 'invalidExclusion' as const;
+
+    if (add) {
+      db().prepare(`
+        INSERT INTO excluded_pairs (group_id, first_id, second_id) VALUES (?, ?, ?)
+        ON CONFLICT DO NOTHING
+      `).run(round, firstId, secondId);
+    } else {
+      db().prepare(
+        'DELETE FROM excluded_pairs WHERE group_id = ? AND first_id = ? AND second_id = ?'
+      ).run(round, firstId, secondId);
+    }
+  });
+}
+
+function shuffle<T>(values: T[]) {
+  for (let index = values.length - 1; index > 0; index -= 1) {
+    const swap = randomInt(index + 1);
+    [values[index], values[swap]] = [values[swap], values[index]];
+  }
+  return values;
+}
+
+function drawRecipients(ids: string[], exclusions: ExcludedPair[]) {
+  const recipients = [...ids];
+  if (!exclusions.length) {
+    do {
+      shuffle(recipients);
+    } while (recipients.some((recipient, index) => recipient === ids[index]));
+    return recipients;
+  }
+
+  const blocked = new Map(ids.map((id) => [id, new Set([id])]));
+  for (const { first_id, second_id } of exclusions) {
+    blocked.get(first_id)!.add(second_id);
+    blocked.get(second_id)!.add(first_id);
+  }
+
+  // Try random permutations before searching for a valid matching.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    shuffle(recipients);
+    if (recipients.every((recipient, index) => !blocked.get(ids[index])!.has(recipient))) {
+      return recipients;
+    }
+  }
+
+  const recipientByGiver = new Map<string, string>();
+  const giverByRecipient = new Map<string, string>();
+  for (const start of shuffle([...ids])) {
+    shuffle(recipients);
+    const queue = [start];
+    const previousGiver = new Map<string, string>();
+    let freeRecipient: string | undefined;
+
+    // Find a path to a free recipient, rerouting existing matches when necessary.
+    for (let index = 0; index < queue.length && freeRecipient === undefined; index += 1) {
+      const giver = queue[index];
+      for (const recipient of recipients) {
+        if (previousGiver.has(recipient) || blocked.get(giver)!.has(recipient)) continue;
+        previousGiver.set(recipient, giver);
+        const assignedGiver = giverByRecipient.get(recipient);
+        if (assignedGiver === undefined) {
+          freeRecipient = recipient;
+          break;
+        }
+        queue.push(assignedGiver);
+      }
+    }
+    if (freeRecipient === undefined) return;
+
+    while (freeRecipient !== undefined) {
+      const giver = previousGiver.get(freeRecipient)!;
+      const previousRecipient = recipientByGiver.get(giver);
+      recipientByGiver.set(giver, freeRecipient);
+      giverByRecipient.set(freeRecipient, giver);
+      freeRecipient = previousRecipient;
+    }
+  }
+  return ids.map((id) => recipientByGiver.get(id)!);
+}
+
 export function drawRound(round: string) {
   return transaction(db(), () => {
     if (!isOpen(round)) return;
@@ -131,19 +226,14 @@ export function drawRound(round: string) {
     const givers = participants(round);
     if (givers.length < 3) return 'minimumParticipants' as const;
 
-    const recipients = [...givers];
-    do {
-      for (let index = recipients.length - 1; index > 0; index -= 1) {
-        const swap = randomInt(index + 1);
-        [recipients[index], recipients[swap]] = [recipients[swap], recipients[index]];
-      }
-    } while (recipients.some((recipient, index) => recipient.id === givers[index].id));
+    const recipients = drawRecipients(givers.map(({ id }) => id), excludedPairs(round));
+    if (!recipients) return 'impossibleDraw' as const;
 
     const addAssignment = db().prepare(`
       INSERT INTO assignments (group_id, giver_id, recipient_id, token) VALUES (?, ?, ?, ?)
     `);
     for (const [index, giver] of givers.entries()) {
-      addAssignment.run(round, giver.id, recipients[index].id, newLinkKey());
+      addAssignment.run(round, giver.id, recipients[index], newLinkKey());
     }
     db().prepare('UPDATE groups SET drawn_at = ? WHERE id = ?').run(Date.now(), round);
   });
