@@ -64,17 +64,25 @@ For public deployments, rate-limit `POST /` at the reverse proxy to slow down au
 
 ## Server administration
 
-Run these commands from the Compose directory as a server administrator. Use the round ID from the list for the following commands.
+Run these commands from the Compose directory with the `app` service running. Use the round ID from `sessions list` in place of `ROUND_ID`.
 
 ```bash
-docker compose exec -T app node scripts/admin.mjs sessions list
-docker compose exec -T app node scripts/admin.mjs sessions show ROUND_ID
-docker compose exec -T app node scripts/admin.mjs sessions delete ROUND_ID --yes
+docker compose exec -T app matana-cli sessions list
+docker compose exec -T app matana-cli sessions show ROUND_ID
+docker compose exec -T app matana-cli sessions restore-admin ROUND_ID --yes
+docker compose exec -T app matana-cli sessions delete ROUND_ID --yes
 ```
 
-The commands print JSON. The list includes each round's ID, name, budget in cents, exchange date, draw timestamp in Unix milliseconds (or `null` before the draw), and participant count. The details include participant names and exclusions. Deleting a round permanently removes its participants, gift ideas, exclusions and assignments, and invalidates its links.
+| Command | Result |
+| --- | --- |
+| `sessions list` | Lists rounds with their IDs, names, budget in cents, exchange date, draw timestamp in Unix milliseconds (or `null` before the draw), and participant count. |
+| `sessions show ROUND_ID` | Shows one round and includes participant names and draw exclusions. |
+| `sessions restore-admin ROUND_ID --yes` | Prints a new private admin URL and revokes the previous admin link. Participant links and gift ideas still work. |
+| `sessions delete ROUND_ID --yes` | Permanently removes the round, participants, gift ideas, exclusions, and assignments. All links for the round stop working. |
 
-For a local installation, run the same `node scripts/admin.mjs` commands from the repository directory. Set `DATABASE_PATH` if the database is stored somewhere other than `data/matana.sqlite`. Start matana once to initialize or upgrade the database before using the CLI.
+Responses are JSON. Both commands that change a round require `--yes`. Keep the URL returned by `restore-admin` private. In Compose, it uses the public origin configured through `MATANA_PUBLIC_URL`.
+
+For a local installation, run `./scripts/admin.mjs` with the same arguments from the repository directory. Set `DATABASE_PATH` if the database is stored somewhere other than `data/matana.sqlite`. Set `ORIGIN` to the public origin when restoring a link. Start matana once to initialize or upgrade the database before using the CLI.
 
 ## Tests
 

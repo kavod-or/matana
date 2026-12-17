@@ -1,12 +1,16 @@
+#!/usr/bin/env node
+import { createHash, randomBytes } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 const usage = `Usage:
-  node scripts/admin.mjs sessions list
-  node scripts/admin.mjs sessions show <round-id>
-  node scripts/admin.mjs sessions delete <round-id> --yes
+  matana-cli sessions list
+  matana-cli sessions show <round-id>
+  matana-cli sessions restore-admin <round-id> --yes
+  matana-cli sessions delete <round-id> --yes
 
 Reads DATABASE_PATH (default: data/matana.sqlite).
+The restore-admin command uses ORIGIN and replaces the current admin link.
 The delete command permanently removes the round and its participant data.`;
 
 const roundSummary = `
@@ -36,6 +40,24 @@ function showSession(db, id) {
   return { ...round, participants, exclusions };
 }
 
+function restoreAdminLink(db, id) {
+  const origin = URL.parse(process.env.ORIGIN ?? '');
+  if (!origin || !['http:', 'https:'].includes(origin.protocol) ||
+      origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
+    throw new Error('Set ORIGIN to the public HTTP or HTTPS origin before restoring an admin link.');
+  }
+
+  const key = randomBytes(32).toString('base64url');
+  const hash = createHash('sha256').update(key).digest('hex');
+  const adminUrl = new URL('/round/' + encodeURIComponent(id), origin);
+  adminUrl.searchParams.set('key', key);
+  const result = db.prepare(`
+    UPDATE groups SET admin_key_hash = ?, legacy_admin_session_id = NULL WHERE id = ?
+  `).run(hash, id);
+  if (!result.changes) throw new Error('Round not found.');
+  return { adminUrl: adminUrl.href };
+}
+
 function deleteSession(db, id) {
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -61,14 +83,16 @@ function run(args) {
   const [resource, command, id, flag] = args;
   const list = command === 'list' && args.length === 2;
   const show = command === 'show' && id && args.length === 3;
-  const remove = command === 'delete' && id && flag === '--yes' && args.length === 4;
-  if (resource !== 'sessions' || !(list || show || remove)) throw new Error(usage);
+  const confirmed = Boolean(id && flag === '--yes' && args.length === 4);
+  const restore = command === 'restore-admin' && confirmed;
+  const remove = command === 'delete' && confirmed;
+  if (resource !== 'sessions' || !(list || show || restore || remove)) throw new Error(usage);
 
   const path = process.env.DATABASE_PATH ?? 'data/matana.sqlite';
   if (!statSync(path, { throwIfNoEntry: false })?.isFile()) {
     throw new Error('Database file not found. Set DATABASE_PATH to an initialized matana database.');
   }
-  using db = new DatabaseSync(path, { readOnly: !remove, enableForeignKeyConstraints: true });
+  using db = new DatabaseSync(path, { readOnly: !(restore || remove), enableForeignKeyConstraints: true });
   db.exec('PRAGMA busy_timeout = 5000');
   if (db.prepare('PRAGMA user_version').get().user_version < 5) {
     throw new Error('Start matana to initialize or upgrade the database before running this command.');
@@ -76,7 +100,8 @@ function run(args) {
 
   const result = list
     ? db.prepare(roundSummary + ' ORDER BY groups.rowid DESC').all()
-    : show ? showSession(db, id) : deleteSession(db, id);
+    : show ? showSession(db, id)
+      : restore ? restoreAdminLink(db, id) : deleteSession(db, id);
   console.log(JSON.stringify(result, null, 2));
 }
 

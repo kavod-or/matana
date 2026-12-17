@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { participantId, testApp, ticketLinks } from './app.mjs';
 
-test('admin CLI lists, inspects and permanently deletes one round', async (t) => {
+test('admin CLI lists, inspects, restores access and permanently deletes one round', async (t) => {
   const { request, roundForm, createRound, databasePath } = await testApp(t);
   const admin = await createRound(await roundForm({ name: 'Round to remove' }));
   const other = await createRound(await roundForm({ name: 'Round to keep' }));
@@ -18,9 +18,9 @@ test('admin CLI lists, inspects and permanently deletes one round', async (t) =>
   const [ticket] = ticketLinks((await request(admin)).html);
   await request(ticket, { data: { giftIdeas: 'Chess set' } });
 
-  function cli(args, status = 0, path = databasePath) {
-    const result = spawnSync(process.execPath, ['scripts/admin.mjs', 'sessions', ...args], {
-      env: { ...process.env, DATABASE_PATH: path },
+  function cli(args, status = 0, { path = databasePath, origin = 'https://matana.test' } = {}) {
+    const result = spawnSync('./scripts/admin.mjs', ['sessions', ...args], {
+      env: { ...process.env, DATABASE_PATH: path, ORIGIN: origin },
       encoding: 'utf8'
     });
     assert.ifError(result.error);
@@ -28,7 +28,7 @@ test('admin CLI lists, inspects and permanently deletes one round', async (t) =>
     return status === 0 ? JSON.parse(result.stdout) : result.stderr;
   }
 
-  assert.match(cli(['list'], 1, databasePath + '.missing'), /Database file not found/);
+  assert.match(cli(['list'], 1, { path: databasePath + '.missing' }), /Database file not found/);
   const list = cli(['list']);
   assert.deepEqual(list.map(({ name }) => name), ['Round to keep', 'Round to remove']);
   const details = cli(['show', id]);
@@ -45,12 +45,22 @@ test('admin CLI lists, inspects and permanently deletes one round', async (t) =>
     'id', 'name', 'participantCount', 'participants'
   ]);
 
+  assert.match(cli(['restore-admin', id], 1), /--yes/);
+  assert.match(cli(['restore-admin', id, '--yes'], 1, { origin: 'https://matana.test/path' }), /Set ORIGIN/);
+  await request(admin);
+  const { adminUrl } = cli(['restore-admin', id, '--yes']);
+  assert.ok(adminUrl.startsWith('https://matana.test/round/' + id + '?key='));
+  await request(admin, { status: 404 });
+  assert.deepEqual(ticketLinks((await request(adminUrl)).html)[0], ticket);
+  assert.ok((await request(ticket)).html.includes('Chess set'));
+
   assert.match(cli(['delete', id], 1), /--yes/);
   assert.equal(cli(['show', id]).id, id);
   assert.deepEqual(cli(['delete', id, '--yes']), { deleted: id });
   assert.match(cli(['show', id], 1), /Round not found/);
   assert.match(cli(['delete', id, '--yes'], 1), /Round not found/);
   await request(admin, { status: 404 });
+  await request(adminUrl, { status: 404 });
   await request(ticket, { status: 404 });
   await request(other);
   assert.deepEqual(cli(['list']).map(({ name }) => name), ['Round to keep']);
